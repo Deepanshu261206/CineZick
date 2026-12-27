@@ -376,7 +376,7 @@ export function MediaDetailView({
           </div>
 
           {/* Info column (centered under poster on mobile, left-aligned on tablet/desktop) */}
-          <div className="flex flex-col items-center pt-1 text-center md:items-start md:pt-20 md:text-left">
+          <div className="flex min-w-0 w-full flex-col items-center pt-1 text-center md:items-start md:pt-20 md:text-left">
             <div className="flex flex-wrap items-center justify-center gap-2 md:justify-start">
               <span className="rounded-full border border-[#647CFF]/35 bg-[#647CFF]/15 px-3 py-1 text-xs font-semibold tracking-[0.03em] text-[#A8B4FF]">
                 {current.type === 'tv' ? 'TV Series' : 'Feature Film'}

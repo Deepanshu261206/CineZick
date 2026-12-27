@@ -61,7 +61,7 @@ export function CastStrip({ members, onSelectMember }: CastStripProps) {
   if (members.length === 0) return null;
 
   return (
-    <div className="mt-8 border-t border-[#262936]/80 pt-7">
+    <div className="mt-8 w-full border-t border-[#262936]/80 pt-7 text-left">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="font-[family-name:var(--font-display)] text-base font-semibold text-white">
           Cast
@@ -71,10 +71,10 @@ export function CastStrip({ members, onSelectMember }: CastStripProps) {
         )}
       </div>
 
-      <div className="no-scrollbar mt-4 flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory sm:grid sm:grid-cols-2 sm:gap-3 sm:overflow-visible sm:pb-0 lg:grid-cols-3">
+      <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3">
         {members.map((member) => {
           const cardClass =
-            'group flex min-w-[200px] shrink-0 snap-start items-center gap-3 rounded-2xl border border-white/[0.08] bg-[#191B23]/80 p-2.5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-[#647CFF]/55 hover:bg-[#20232E]/95 active:scale-[0.98] sm:min-w-0 sm:shrink';
+            'group flex min-w-0 w-full items-center gap-3 rounded-2xl border border-white/[0.08] bg-[#191B23]/80 p-2.5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-[#647CFF]/55 hover:bg-[#20232E]/95 active:scale-[0.98]';
 
           if (onSelectMember) {
             return (
