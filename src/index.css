@@ -1,0 +1,258 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-cinema-bg: #101116;
+  --color-cinema-surface: #191b23;
+  --color-cinema-elevated: #20232e;
+  --color-cinema-border: #262936;
+  --color-cinema-accent: #647cff;
+  --color-cinema-accent-hover: #7a8fff;
+  --color-cinema-violet: #9b8aff;
+  --color-cinema-text: #f2f3f7;
+  --color-cinema-muted: #989db0;
+  --color-cinema-subtle: #6e7387;
+
+  --font-display: "Outfit", system-ui, -apple-system, sans-serif;
+  --font-sans: "Manrope", system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+  html {
+    background-color: #101116;
+    color: #f2f3f7;
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    color-scheme: dark;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: #101116;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+  }
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes modalFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes backdropFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes menuSlideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes heroKenBurns {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.065);
+  }
+}
+
+@keyframes heroProgressFill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes heroSlideInNext {
+  from {
+    opacity: 0;
+    transform: translate3d(28px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes heroSlideInPrev {
+  from {
+    opacity: 0;
+    transform: translate3d(-28px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes revealRowUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes shimmerSweep {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background-color: #171922;
+  background-image: linear-gradient(
+    110deg,
+    #171922 25%,
+    #232735 45%,
+    #2a2f40 50%,
+    #232735 55%,
+    #171922 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmerSweep 1.65s ease-in-out infinite;
+}
+
+.animate-modal-in {
+  animation: modalFadeIn 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-backdrop-in {
+  animation: backdropFadeIn 180ms ease-out forwards;
+}
+
+.animate-view-in {
+  animation: modalFadeIn 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-menu-in {
+  animation: menuSlideDown 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-hero-ken-burns {
+  animation: heroKenBurns 6500ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform;
+}
+
+.animate-hero-progress {
+  transform-origin: left center;
+  animation: heroProgressFill var(--hero-duration, 4000ms) linear forwards;
+}
+
+.animate-hero-next {
+  animation: heroSlideInNext 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-hero-prev {
+  animation: heroSlideInPrev 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes ambientDrift {
+  0%,
+  100% {
+    opacity: 0.78;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+.animate-ambient-drift {
+  animation: ambientDrift 8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes cardRevealUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.animate-row-reveal {
+  animation: revealRowUp 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-card-reveal {
+  animation: cardRevealUp 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Ultra-light cinema film grain overlay so dark gradients look velvety without banding */
+.film-grain-overlay {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  opacity: 0.032;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 220px 220px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-shimmer,
+  .animate-ambient-drift,
+  .animate-modal-in,
+  .animate-backdrop-in,
+  .animate-view-in,
+  .animate-menu-in,
+  .animate-hero-ken-burns,
+  .animate-hero-progress,
+  .animate-hero-next,
+  .animate-hero-prev,
+  .animate-row-reveal,
+  .animate-card-reveal {
+    animation: none !important;
+  }
+}

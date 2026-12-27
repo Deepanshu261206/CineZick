@@ -1,0 +1,8 @@
+{
+  "name": "CineZick",
+  "description": "A modern movie and TV streaming discovery platform featuring curated collections, detailed title pages, and instant catalog search.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
