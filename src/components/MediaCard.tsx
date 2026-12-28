@@ -34,7 +34,7 @@ export function MediaCard({ item, rank, onSelect, className = '', style }: Media
       className={`group flex flex-col text-left cursor-pointer transition-transform duration-200 active:scale-[0.975] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#647CFF] rounded-2xl ${className}`}
     >
       {/* Poster surface with hover lift, color-matched glow & quick play circle */}
-      <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl border border-[#262936]/80 bg-[#191B23] transition-[transform,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1.5 group-hover:border-[var(--card-border-glow)] group-hover:shadow-[0_20px_38px_-14px_var(--card-glow)]">
+      <div className="relative aspect-[2/3] w-full overflow-hidden rounded-2xl border border-[#262936]/80 bg-[#191B23] transition-[transform,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1.5 group-hover:border-[var(--card-border-glow)] group-hover:shadow-[0_20px_38px_-14px_var(--card-glow)]">
         <div className="h-full w-full transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.06]">
           <PosterArtwork item={item} variant="poster" />
         </div>
@@ -73,30 +73,26 @@ export function MediaCard({ item, rank, onSelect, className = '', style }: Media
           <h3 className="truncate font-[family-name:var(--font-display)] text-[15px] font-semibold leading-snug text-[#F2F3F7] transition-colors duration-200 group-hover:text-white">
             {item.title}
           </h3>
-          <div className="mt-0.5 flex items-center gap-1.5 truncate text-xs font-medium text-[#989DB0] tabular-nums">
-            {item.releaseYear && <span>{item.releaseYear}</span>}
-            {typeof item.rating === 'number' && (
-              <>
-                {item.releaseYear && (
-                  <span aria-hidden="true" className="text-[#5F6477]">
-                    ·
+          {(item.releaseYear || typeof item.rating === 'number') && (
+            <div className="mt-0.5 flex items-center gap-1.5 truncate text-xs font-medium text-[#989DB0] tabular-nums">
+              {item.releaseYear && <span>{item.releaseYear}</span>}
+              {typeof item.rating === 'number' && (
+                <>
+                  {item.releaseYear && (
+                    <span aria-hidden="true" className="text-[#5F6477]">
+                      ·
+                    </span>
+                  )}
+                  <span className="inline-flex items-center gap-0.5 text-[#D5DAEC]">
+                    <span aria-hidden="true" className="text-[10px] leading-none">
+                      ⭐
+                    </span>
+                    <span>{item.rating.toFixed(1)}</span>
                   </span>
-                )}
-                <span className="inline-flex items-center gap-0.5 text-[#D5DAEC]">
-                  <span aria-hidden="true" className="text-[10px] leading-none">
-                    ⭐
-                  </span>
-                  <span>{item.rating.toFixed(1)}</span>
-                </span>
-              </>
-            )}
-            {(item.releaseYear || typeof item.rating === 'number') && (
-              <span aria-hidden="true" className="text-[#5F6477]">
-                ·
-              </span>
-            )}
-            <span>{item.type === 'tv' ? 'Series' : 'Movie'}</span>
-          </div>
+                </>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </button>

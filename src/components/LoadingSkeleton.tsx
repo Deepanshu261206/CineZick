@@ -36,7 +36,7 @@ export function LoadingSkeleton() {
                   key={card}
                   className="w-[44vw] max-w-[196px] min-w-[152px] shrink-0 sm:w-[190px] lg:w-[208px] lg:max-w-none"
                 >
-                  <div className="skeleton-shimmer aspect-[3/4] w-full rounded-xl border border-white/[0.06]" />
+                  <div className="skeleton-shimmer aspect-[2/3] w-full rounded-xl border border-white/[0.06]" />
                   <div className="skeleton-shimmer mt-3 h-4 w-3/4 rounded" />
                   <div className="skeleton-shimmer mt-1.5 h-3 w-1/2 rounded" />
                 </div>
@@ -62,7 +62,7 @@ export function DetailLoadingSkeleton() {
       <div className="relative z-10 mx-auto -mt-36 max-w-[1440px] px-5 sm:-mt-44 sm:px-8 lg:px-12">
         <div className="grid grid-cols-1 items-start gap-8 md:grid-cols-[240px_1fr] lg:grid-cols-[280px_1fr] lg:gap-12">
           <div className="mx-auto w-[200px] sm:w-[220px] md:mx-0 md:w-full">
-            <div className="skeleton-shimmer aspect-[3/4] w-full rounded-2xl border border-white/[0.08] shadow-2xl shadow-black/45" />
+            <div className="skeleton-shimmer aspect-[2/3] w-full rounded-2xl border border-white/[0.08] shadow-2xl shadow-black/45" />
           </div>
 
           <div className="flex flex-col pt-2 md:pt-20">

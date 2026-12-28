@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CastMember } from '../types/media';
 
 interface CastStripProps {
@@ -58,10 +59,43 @@ function CastAvatar({ member }: { member: CastMember }) {
 }
 
 export function CastStrip({ members, onSelectMember }: CastStripProps) {
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const updateScrollState = useCallback(() => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 4);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  }, []);
+
+  useEffect(() => {
+    updateScrollState();
+    const el = scrollerRef.current;
+    if (!el) return;
+    el.addEventListener('scroll', updateScrollState, { passive: true });
+    window.addEventListener('resize', updateScrollState);
+    return () => {
+      el.removeEventListener('scroll', updateScrollState);
+      window.removeEventListener('resize', updateScrollState);
+    };
+  }, [members.length, updateScrollState]);
+
+  const scrollByDirection = (direction: 'left' | 'right') => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    const distance = Math.max(el.clientWidth * 0.72, 240);
+    el.scrollBy({
+      left: direction === 'left' ? -distance : distance,
+      behavior: 'smooth',
+    });
+  };
+
   if (members.length === 0) return null;
 
   return (
-    <div className="mt-8 w-full border-t border-[#262936]/80 pt-7 text-left">
+    <div className="mt-8 w-full min-w-0 max-w-full border-t border-[#262936]/80 pt-7 text-left">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="font-[family-name:var(--font-display)] text-base font-semibold text-white">
           Cast
@@ -71,45 +105,72 @@ export function CastStrip({ members, onSelectMember }: CastStripProps) {
         )}
       </div>
 
-      <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3">
-        {members.map((member) => {
-          const cardClass =
-            'group flex min-w-0 w-full items-center gap-3 rounded-2xl border border-white/[0.08] bg-[#191B23]/80 p-2.5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-[#647CFF]/55 hover:bg-[#20232E]/95 active:scale-[0.98]';
+      <div className="group/cast relative mt-4 w-full min-w-0">
+        {canScrollLeft && (
+          <button
+            type="button"
+            onClick={() => scrollByDirection('left')}
+            aria-label="Scroll cast left"
+            className="hidden md:flex absolute -left-3 top-1/2 z-10 h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/[0.14] bg-[#191B23]/92 text-[#F2F3F7] shadow-lg backdrop-blur-md transition-all duration-200 hover:border-[#647CFF] hover:text-white opacity-0 group-hover/cast:opacity-100 focus-visible:opacity-100 cursor-pointer"
+          >
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+          </button>
+        )}
 
-          if (onSelectMember) {
+        <div
+          ref={scrollerRef}
+          className="no-scrollbar flex w-full min-w-0 gap-3 overflow-x-auto overscroll-x-contain pb-2 pt-0.5 scroll-smooth snap-x snap-mandatory"
+        >
+          {members.map((member) => {
+            const cardClass =
+              'group flex w-[216px] shrink-0 snap-start items-center gap-3 rounded-2xl border border-white/[0.08] bg-[#191B23]/80 p-2.5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-[#647CFF]/55 hover:bg-[#20232E]/95 active:scale-[0.98] sm:w-[232px]';
+
+            if (onSelectMember) {
+              return (
+                <button
+                  key={`${member.name}-${member.character ?? ''}`}
+                  type="button"
+                  onClick={() => onSelectMember(member.name)}
+                  aria-label={`Search titles featuring ${member.name}`}
+                  className={`${cardClass} cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#647CFF]`}
+                >
+                  <CastAvatar member={member} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-[#F2F3F7] transition-colors group-hover:text-white">
+                      {member.name}
+                    </p>
+                    {member.character && (
+                      <p className="mt-0.5 truncate text-xs text-[#989DB0]">{member.character}</p>
+                    )}
+                  </div>
+                </button>
+              );
+            }
+
             return (
-              <button
-                key={`${member.name}-${member.character ?? ''}`}
-                type="button"
-                onClick={() => onSelectMember(member.name)}
-                aria-label={`Search titles featuring ${member.name}`}
-                className={`${cardClass} cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#647CFF]`}
-              >
+              <div key={`${member.name}-${member.character ?? ''}`} className={cardClass}>
                 <CastAvatar member={member} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-[#F2F3F7] transition-colors group-hover:text-white">
-                    {member.name}
-                  </p>
+                  <p className="truncate text-sm font-semibold text-[#F2F3F7]">{member.name}</p>
                   {member.character && (
                     <p className="mt-0.5 truncate text-xs text-[#989DB0]">{member.character}</p>
                   )}
                 </div>
-              </button>
-            );
-          }
-
-          return (
-            <div key={`${member.name}-${member.character ?? ''}`} className={cardClass}>
-              <CastAvatar member={member} />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold text-[#F2F3F7]">{member.name}</p>
-                {member.character && (
-                  <p className="mt-0.5 truncate text-xs text-[#989DB0]">{member.character}</p>
-                )}
               </div>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
+
+        {canScrollRight && (
+          <button
+            type="button"
+            onClick={() => scrollByDirection('right')}
+            aria-label="Scroll cast right"
+            className="hidden md:flex absolute -right-3 top-1/2 z-10 h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/[0.14] bg-[#191B23]/92 text-[#F2F3F7] shadow-lg backdrop-blur-md transition-all duration-200 hover:border-[#647CFF] hover:text-white opacity-0 group-hover/cast:opacity-100 focus-visible:opacity-100 cursor-pointer"
+          >
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+        )}
       </div>
     </div>
   );

@@ -78,7 +78,7 @@ export function Footer({
       )}
 
       <footer className="border-t border-white/[0.12] bg-[#101116]">
-        <div className="mx-auto flex max-w-[1440px] flex-col items-center justify-center gap-5 px-5 py-7 text-center sm:px-8 sm:py-8 lg:px-12">
+        <div className="mx-auto flex max-w-[1440px] flex-col items-center justify-center gap-3 px-5 py-4 text-center sm:px-8 sm:py-5 lg:px-12">
           <div className="flex flex-col items-center">
             <button
               type="button"
@@ -88,22 +88,10 @@ export function Footer({
               <span>Cine</span>
               <span className="text-[#647CFF]">Zick</span>
             </button>
-            <p className="mt-1.5 text-xs text-[#6E7387]">
-              This product uses the{' '}
-              <a
-                href="https://www.themoviedb.org/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-[#989DB0] underline underline-offset-2 hover:text-white"
-              >
-                TMDB API
-              </a>{' '}
-              but is not endorsed or certified by TMDB.
-            </p>
           </div>
 
           <nav
-            className="flex flex-wrap items-center justify-center gap-6 text-sm text-[#989DB0]"
+            className="flex flex-wrap items-center justify-center gap-5 text-sm text-[#989DB0]"
             aria-label="Footer navigation"
           >
             <button
@@ -138,7 +126,7 @@ export function Footer({
 
           {/* Larger Ad-Free toggle control with switch: turning ON requires a code, turning OFF is one tap */}
           <div
-            className={`inline-flex items-center gap-4 rounded-full border px-5 py-2.5 transition-all duration-200 ${
+            className={`inline-flex items-center gap-3.5 rounded-full border px-4 py-2 transition-all duration-200 ${
               isAdFree
                 ? 'border-emerald-400/40 bg-emerald-500/12 shadow-[0_6px_24px_-12px_rgba(16,185,129,0.55)]'
                 : 'border-white/[0.14] bg-[#171923] hover:border-[#647CFF]/50'
