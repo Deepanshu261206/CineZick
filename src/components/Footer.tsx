@@ -36,12 +36,6 @@ const POPUNDER_SCRIPT = {
   src: '//rude-movie.com/c/DV9K6.bO2e5BlVSbWbQ/9wN/zic/4ZNLzSIS3/N/y/0J3CN/zwg-3KMmjKgyxL',
 };
 
-const MONETAG_SCRIPT = {
-  id: 'monetag-12592260',
-  zone: '12592260',
-  src: 'https://al5sm.com/tag.min.js',
-};
-
 export function Footer({
   adFreeState,
   onNavigate,
@@ -75,11 +69,6 @@ export function Footer({
       {adFreeState === 'ads' && (
         <>
           <AdSlot id={POPUNDER_SCRIPT.id} src={POPUNDER_SCRIPT.src} />
-          <AdSlot
-            id={MONETAG_SCRIPT.id}
-            src={MONETAG_SCRIPT.src}
-            zone={MONETAG_SCRIPT.zone}
-          />
           <div className="mx-auto my-5 flex w-full max-w-[1440px] flex-wrap items-center justify-center gap-4 px-5 sm:my-6 sm:px-8 lg:px-12">
             {AD_SCRIPTS.map((ad) => (
               <AdSlot key={ad.id} id={ad.id} src={ad.src} />
