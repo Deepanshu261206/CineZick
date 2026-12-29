@@ -10,6 +10,8 @@ import { CastStrip } from './CastStrip';
 import { CategoryRow } from './CategoryRow';
 import { EmbedPlayer } from './EmbedPlayer';
 import { EpisodeList } from './EpisodeList';
+import { usePlaybackProgress } from '../hooks/usePlaybackProgress';
+import { type PlaybackProgressRecord } from '../utils/playbackProgress';
 import { PosterArtwork } from './PosterArtwork';
 
 interface MediaDetailViewProps {
@@ -26,7 +28,13 @@ interface MediaDetailViewProps {
   onEnriched?: (item: MediaItem) => void;
   onWatchProgress?: (
     item: MediaItem,
-    progress?: { season?: number; episode?: number; episodeName?: string }
+    progress?: {
+      season?: number;
+      episode?: number;
+      episodeName?: string;
+      totalEpisodes?: number;
+      seasonEpisodeCount?: number;
+    }
   ) => void;
   onEpisodeNameResolved?: (
     showId: string,
@@ -70,6 +78,7 @@ export function MediaDetailView({
     item.artwork.accentColor || '#647CFF'
   );
   const [ambientReady, setAmbientReady] = useState(false);
+  const { progressMap, saveProgress } = usePlaybackProgress();
   const playerContainerRef = useRef<HTMLDivElement | null>(null);
   const shareTimerRef = useRef<number | null>(null);
 
@@ -133,6 +142,9 @@ export function MediaDetailView({
       const nextEpName = episodeMap[nextSeason]?.find(
         (ep) => ep.episodeNumber === nextEpisode
       )?.name;
+      const seasonCount =
+        episodeMap[nextSeason]?.length ??
+        current.seasonList?.find((s) => s.seasonNumber === nextSeason)?.episodeCount;
       setSelectedSeason(nextSeason);
       setPlayingSeason(nextSeason);
       setPlayingEpisode(nextEpisode);
@@ -141,6 +153,8 @@ export function MediaDetailView({
         season: nextSeason,
         episode: nextEpisode,
         episodeName: nextEpName,
+        totalEpisodes: current.episodes,
+        seasonEpisodeCount: seasonCount,
       });
       requestAnimationFrame(() => {
         playerContainerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -250,10 +264,54 @@ export function MediaDetailView({
   const resolvedPlayingSeason = seasons.some((s) => s.seasonNumber === playingSeason)
     ? playingSeason
     : defaultSeason;
-  const activeEpisodeName =
+  const activeEpisodeMeta =
     current.type === 'tv'
-      ? episodeMap[resolvedPlayingSeason]?.find((ep) => ep.episodeNumber === playingEpisode)?.name
+      ? episodeMap[resolvedPlayingSeason]?.find((ep) => ep.episodeNumber === playingEpisode)
       : undefined;
+  const activeEpisodeName = activeEpisodeMeta?.name;
+  const fallbackDurationSeconds =
+    current.type === 'tv'
+      ? (activeEpisodeMeta?.runtimeMinutes && activeEpisodeMeta.runtimeMinutes > 0
+          ? activeEpisodeMeta.runtimeMinutes
+          : current.runtimeMinutes && current.runtimeMinutes > 0
+            ? current.runtimeMinutes
+            : 0) * 60 || undefined
+      : current.runtimeMinutes && current.runtimeMinutes > 0
+        ? current.runtimeMinutes * 60
+        : undefined;
+  const seasonEpisodeProgressMap = useMemo(() => {
+    if (current.type !== 'tv') return undefined;
+    const prefix = `${current.id}:S${resolvedSelectedSeason}E`;
+    const map: Record<number, PlaybackProgressRecord> = {};
+    for (const [key, record] of Object.entries(progressMap)) {
+      if (!key.startsWith(prefix)) continue;
+      const epNum = Number(key.slice(prefix.length));
+      if (Number.isInteger(epNum) && epNum >= 1) {
+        map[epNum] = record;
+      }
+    }
+    return map;
+  }, [current.id, current.type, progressMap, resolvedSelectedSeason]);
+  const handlePlayerProgress = useCallback(
+    (update: { currentTime: number; duration: number; completed?: boolean }) => {
+      if (current.type === 'tv') {
+        saveProgress(current.id, {
+          season: resolvedPlayingSeason,
+          episode: playingEpisode,
+          currentTime: update.currentTime,
+          duration: update.duration,
+          completed: update.completed,
+        });
+      } else {
+        saveProgress(current.id, {
+          currentTime: update.currentTime,
+          duration: update.duration,
+          completed: update.completed,
+        });
+      }
+    },
+    [current.id, current.type, playingEpisode, resolvedPlayingSeason, saveProgress]
+  );
   const runtimeLabel = formatRuntimeOrSeasons(current);
   const related = getRelatedTitles(allItems, current, 8);
   const relatedSection: CategorySection = {
@@ -299,62 +357,74 @@ export function MediaDetailView({
       : current.cast.map((name) => ({ name }));
 
   return (
-    <article className="relative pb-10 animate-view-in">
-      {/* Subtle poster-derived atmospheric glow across the upper detail view */}
+    <article className="relative -mt-[76px] overflow-x-clip pb-10 animate-view-in sm:-mt-[80px]">
+      {/* Poster-derived atmospheric glow across the upper detail view (smooth radial fade, zero blur cost) */}
       <div
         aria-hidden="true"
-        className="animate-ambient-drift pointer-events-none fixed inset-x-0 top-0 -z-0 h-[72vh] min-h-[480px] transition-opacity duration-700"
-        style={{
-          opacity: ambientReady ? 1 : 0.45,
-          background: `radial-gradient(ellipse 72% 62% at 18% 24%, ${hexToRgba(
-            ambientColor,
-            0.3
-          )}, transparent 70%), radial-gradient(ellipse 58% 52% at 84% 16%, ${hexToRgba(
-            ambientColor,
-            0.22
-          )}, transparent 72%)`,
-          filter: 'blur(32px)',
-        }}
-      />
-
-      {/* Sticky back button floating cleanly below the matte navbar */}
-      <div className="pointer-events-none sticky top-[76px] z-30 mx-auto -mb-[50px] max-w-[1440px] px-5 pt-2.5 sm:top-[78px] sm:-mb-[52px] sm:px-8 sm:pt-3 lg:px-12">
-        <button
-          type="button"
-          onClick={onBack}
-          className="pointer-events-auto inline-flex h-10 items-center gap-2 rounded-full border border-white/[0.12] bg-[#101116]/75 px-4 text-sm font-medium text-[#EEF0F7] shadow-[0_8px_24px_-10px_rgba(0,0,0,0.75)] backdrop-blur-xl transition-all duration-200 hover:border-[#647CFF]/65 hover:bg-[#191B23]/90 hover:text-white active:scale-[0.96] cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#647CFF]"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          <span>Back</span>
-        </button>
+        className="pointer-events-none fixed inset-0 -z-0 overflow-hidden"
+        style={{ contain: 'strict' }}
+      >
+        <div
+          className="animate-ambient-drift absolute inset-x-0 top-0 h-[82vh] min-h-[540px] transition-opacity duration-700"
+          style={{
+            opacity: ambientReady ? 1 : 0.55,
+            background: `radial-gradient(ellipse 84% 72% at 16% 18%, ${hexToRgba(
+              ambientColor,
+              0.48
+            )}, transparent 68%), radial-gradient(ellipse 70% 62% at 86% 14%, ${hexToRgba(
+              ambientColor,
+              0.36
+            )}, transparent 70%), radial-gradient(ellipse 60% 48% at 50% 42%, ${hexToRgba(
+              ambientColor,
+              0.18
+            )}, transparent 72%)`,
+          }}
+        />
       </div>
 
-      {/* Widescreen backdrop */}
-      <div className="relative -mt-[76px] h-[calc(52vh+76px)] min-h-[416px] max-h-[636px] w-full overflow-hidden bg-[#101116] sm:-mt-[80px] sm:h-[calc(52vh+80px)] sm:min-h-[420px] sm:max-h-[640px]">
+      {/* Zero-height sticky back button floating cleanly below the navbar without pushing backdrop down */}
+      <div className="pointer-events-none sticky top-[76px] z-30 h-0 sm:top-[80px]">
+        <div className="mx-auto max-w-[1440px] px-5 pt-2.5 sm:px-8 sm:pt-3 lg:px-12">
+          <button
+            type="button"
+            onClick={onBack}
+            className="pointer-events-auto inline-flex h-10 items-center gap-2 rounded-full border border-white/[0.14] bg-[#101116]/72 px-4 text-sm font-medium text-[#EEF0F7] shadow-[0_8px_24px_-10px_rgba(0,0,0,0.75)] backdrop-blur-[10px] transition-all duration-200 hover:border-[#647CFF]/65 hover:bg-[#191B23]/88 hover:text-white active:scale-[0.96] cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#647CFF]"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            <span>Back</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Widescreen backdrop flush up to viewport top (y=0) */}
+      <div className="relative h-[calc(52vh+76px)] min-h-[416px] max-h-[636px] w-full overflow-hidden bg-[#101116] sm:h-[calc(52vh+80px)] sm:min-h-[420px] sm:max-h-[640px]">
         <PosterArtwork item={current} variant="backdrop" priority />
         <div
           aria-hidden="true"
           className="animate-ambient-drift pointer-events-none absolute inset-0 transition-opacity duration-700"
           style={{
-            opacity: ambientReady ? 1 : 0.45,
-            background: `radial-gradient(ellipse 68% 82% at 22% 84%, ${hexToRgba(
+            opacity: ambientReady ? 1 : 0.6,
+            background: `radial-gradient(ellipse 76% 90% at 20% 82%, ${hexToRgba(
+              ambientColor,
+              0.62
+            )}, transparent 66%), radial-gradient(ellipse 64% 72% at 84% 20%, ${hexToRgba(
               ambientColor,
               0.44
-            )}, transparent 66%), radial-gradient(ellipse 52% 64% at 82% 24%, ${hexToRgba(
+            )}, transparent 68%), radial-gradient(ellipse 46% 52% at 52% 48%, ${hexToRgba(
               ambientColor,
-              0.28
-            )}, transparent 70%)`,
+              0.22
+            )}, transparent 72%)`,
           }}
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-32 transition-all duration-700"
+          className="pointer-events-none absolute inset-x-0 top-0 h-40 transition-all duration-700"
           style={{
-            background: `linear-gradient(to bottom, ${hexToRgba(ambientColor, 0.22)}, transparent)`,
+            background: `linear-gradient(to bottom, ${hexToRgba(ambientColor, 0.36)}, transparent)`,
           }}
         />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#101116] via-[#101116]/56 to-[#101116]/24" />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#101116]/88 via-[#101116]/38 to-transparent" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#101116] via-[#101116]/40 to-[#101116]/14" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#101116]/72 via-[#101116]/28 to-transparent" />
       </div>
 
       {/* Main detail content pulled subtly into backdrop (overlapping mobile hero poster) */}
@@ -363,12 +433,12 @@ export function MediaDetailView({
           {/* Portrait poster overlapping mobile hero edge cleanly */}
           <div className="mx-auto w-[184px] sm:w-[214px] md:sticky md:top-[146px] md:mx-0 md:w-full">
             <div
-              className="aspect-[2/3] w-full overflow-hidden rounded-3xl border border-white/[0.14] bg-[#191B23] ring-1 ring-white/[0.06] transition-shadow duration-700"
+              className="aspect-[2/3] w-full overflow-hidden rounded-3xl border border-white/[0.16] bg-[#191B23] ring-1 ring-white/[0.08] transition-shadow duration-700"
               style={{
-                boxShadow: `0 26px 56px -16px ${hexToRgba(
+                boxShadow: `0 28px 64px -14px ${hexToRgba(
                   ambientColor,
-                  0.45
-                )}, 0 18px 36px -14px rgba(0,0,0,0.75)`,
+                  0.62
+                )}, 0 18px 36px -14px rgba(0,0,0,0.72)`,
               }}
             >
               <PosterArtwork item={current} variant="poster" priority />
@@ -388,14 +458,14 @@ export function MediaDetailView({
                     type="button"
                     onClick={() => onSelectGenre(genre, current.type)}
                     aria-label={`Browse ${genre} titles`}
-                    className="rounded-full border border-white/[0.12] bg-[#191B23]/85 px-3 py-1 text-xs font-medium text-[#E5E8F2] backdrop-blur-sm transition-all duration-150 hover:border-[#647CFF]/60 hover:bg-[#232736] hover:text-white active:scale-[0.96] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#647CFF]"
+                    className="rounded-full border border-white/[0.12] bg-[#191B23]/92 px-3 py-1 text-xs font-medium text-[#E5E8F2] transition-all duration-150 hover:border-[#647CFF]/60 hover:bg-[#232736] hover:text-white active:scale-[0.96] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#647CFF]"
                   >
                     {genre}
                   </button>
                 ) : (
                   <span
                     key={genre}
-                    className="rounded-full border border-white/[0.12] bg-[#191B23]/85 px-3 py-1 text-xs font-medium text-[#E5E8F2] backdrop-blur-sm"
+                    className="rounded-full border border-white/[0.12] bg-[#191B23]/92 px-3 py-1 text-xs font-medium text-[#E5E8F2]"
                   >
                     {genre}
                   </span>
@@ -421,7 +491,7 @@ export function MediaDetailView({
                   <span
                     key={`${fact.label}-${fact.value}`}
                     aria-label={`${fact.label}: ${fact.value}`}
-                    className="inline-flex items-center gap-2 rounded-full border border-white/[0.10] bg-[#191B23]/85 px-3.5 py-1.5 backdrop-blur-md"
+                    className="inline-flex items-center gap-2 rounded-full border border-white/[0.10] bg-[#191B23]/92 px-3.5 py-1.5"
                   >
                     <span aria-hidden="true" className="text-[14px] leading-none">
                       {fact.emoji}
@@ -432,7 +502,7 @@ export function MediaDetailView({
                 {typeof current.rating === 'number' && (
                   <span
                     aria-label={`Rating: ${current.rating.toFixed(1)} out of 10`}
-                    className="inline-flex items-center gap-2 rounded-full border border-[#647CFF]/38 bg-[#647CFF]/14 px-3.5 py-1.5 font-semibold text-[#C8D1FF] backdrop-blur-md"
+                    className="inline-flex items-center gap-2 rounded-full border border-[#647CFF]/38 bg-[#647CFF]/16 px-3.5 py-1.5 font-semibold text-[#C8D1FF]"
                   >
                     <span aria-hidden="true" className="text-[14px] leading-none">
                       ⭐
@@ -454,10 +524,15 @@ export function MediaDetailView({
                     } else {
                       setPlayerOpen(true);
                       if (current.type === 'tv') {
+                        const playingSeasonCount =
+                          episodeMap[resolvedPlayingSeason]?.length ??
+                          seasons.find((s) => s.seasonNumber === resolvedPlayingSeason)?.episodeCount;
                         onWatchProgress?.(current, {
                           season: resolvedPlayingSeason,
                           episode: playingEpisode,
                           episodeName: activeEpisodeName,
+                          totalEpisodes: current.episodes,
+                          seasonEpisodeCount: playingSeasonCount,
                         });
                       } else {
                         onWatchProgress?.(current);
@@ -512,13 +587,15 @@ export function MediaDetailView({
 
             {/* Inline on-page streaming player */}
             {canStream && playerOpen && (
-              <div ref={playerContainerRef} className="mt-8 scroll-mt-24">
+              <div ref={playerContainerRef} className="mt-8 w-full scroll-mt-24">
                 <EmbedPlayer
                   key={current.id}
                   item={current}
                   season={resolvedPlayingSeason}
                   episode={playingEpisode}
                   episodeName={activeEpisodeName}
+                  fallbackDurationSeconds={fallbackDurationSeconds}
+                  onPlaybackProgress={handlePlayerProgress}
                 />
               </div>
             )}
@@ -532,6 +609,7 @@ export function MediaDetailView({
                 playingSeason={resolvedPlayingSeason}
                 playingEpisode={playingEpisode}
                 isPlayerOpen={playerOpen}
+                episodeProgressMap={seasonEpisodeProgressMap}
                 onSelectSeason={setSelectedSeason}
                 onSelectEpisode={handleSelectEpisode}
                 onEpisodesLoaded={handleEpisodesLoaded}

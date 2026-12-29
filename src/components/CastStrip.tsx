@@ -74,11 +74,21 @@ export function CastStrip({ members, onSelectMember }: CastStripProps) {
     updateScrollState();
     const el = scrollerRef.current;
     if (!el) return;
-    el.addEventListener('scroll', updateScrollState, { passive: true });
-    window.addEventListener('resize', updateScrollState);
+    let rafId: number | null = null;
+    const scheduleUpdate = () => {
+      if (rafId === null) {
+        rafId = window.requestAnimationFrame(() => {
+          rafId = null;
+          updateScrollState();
+        });
+      }
+    };
+    el.addEventListener('scroll', scheduleUpdate, { passive: true });
+    window.addEventListener('resize', scheduleUpdate);
     return () => {
-      el.removeEventListener('scroll', updateScrollState);
-      window.removeEventListener('resize', updateScrollState);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      el.removeEventListener('scroll', scheduleUpdate);
+      window.removeEventListener('resize', scheduleUpdate);
     };
   }, [members.length, updateScrollState]);
 
@@ -111,7 +121,7 @@ export function CastStrip({ members, onSelectMember }: CastStripProps) {
             type="button"
             onClick={() => scrollByDirection('left')}
             aria-label="Scroll cast left"
-            className="hidden md:flex absolute -left-3 top-1/2 z-10 h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/[0.14] bg-[#191B23]/92 text-[#F2F3F7] shadow-lg backdrop-blur-md transition-all duration-200 hover:border-[#647CFF] hover:text-white opacity-0 group-hover/cast:opacity-100 focus-visible:opacity-100 cursor-pointer"
+            className="hidden md:flex absolute -left-3 top-1/2 z-10 h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/[0.14] bg-[#191B23]/96 text-[#F2F3F7] shadow-lg transition-[opacity,border-color,color] duration-200 hover:border-[#647CFF] hover:text-white opacity-0 group-hover/cast:opacity-100 focus-visible:opacity-100 cursor-pointer"
           >
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -119,7 +129,7 @@ export function CastStrip({ members, onSelectMember }: CastStripProps) {
 
         <div
           ref={scrollerRef}
-          className="no-scrollbar flex w-full min-w-0 gap-3 overflow-x-auto overscroll-x-contain pb-2 pt-0.5 scroll-smooth snap-x snap-mandatory"
+          className="no-scrollbar flex w-full min-w-0 gap-3 overflow-x-auto overscroll-x-contain pb-2 pt-0.5 snap-x snap-mandatory"
         >
           {members.map((member) => {
             const cardClass =
@@ -166,7 +176,7 @@ export function CastStrip({ members, onSelectMember }: CastStripProps) {
             type="button"
             onClick={() => scrollByDirection('right')}
             aria-label="Scroll cast right"
-            className="hidden md:flex absolute -right-3 top-1/2 z-10 h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/[0.14] bg-[#191B23]/92 text-[#F2F3F7] shadow-lg backdrop-blur-md transition-all duration-200 hover:border-[#647CFF] hover:text-white opacity-0 group-hover/cast:opacity-100 focus-visible:opacity-100 cursor-pointer"
+            className="hidden md:flex absolute -right-3 top-1/2 z-10 h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/[0.14] bg-[#191B23]/96 text-[#F2F3F7] shadow-lg transition-[opacity,border-color,color] duration-200 hover:border-[#647CFF] hover:text-white opacity-0 group-hover/cast:opacity-100 focus-visible:opacity-100 cursor-pointer"
           >
             <ChevronRight className="h-4 w-4" aria-hidden="true" />
           </button>

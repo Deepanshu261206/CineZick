@@ -67,12 +67,21 @@ export function CategoryRow({ section, onSelectItem, onViewAll }: CategoryRowPro
     updateScrollState();
     const el = scrollerRef.current;
     if (!el) return;
-    const onResize = () => updateScrollState();
-    el.addEventListener('scroll', updateScrollState, { passive: true });
-    window.addEventListener('resize', onResize);
+    let rafId: number | null = null;
+    const scheduleUpdate = () => {
+      if (rafId === null) {
+        rafId = window.requestAnimationFrame(() => {
+          rafId = null;
+          updateScrollState();
+        });
+      }
+    };
+    el.addEventListener('scroll', scheduleUpdate, { passive: true });
+    window.addEventListener('resize', scheduleUpdate);
     return () => {
-      el.removeEventListener('scroll', updateScrollState);
-      window.removeEventListener('resize', onResize);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      el.removeEventListener('scroll', scheduleUpdate);
+      window.removeEventListener('resize', scheduleUpdate);
     };
   }, [section.items.length, updateScrollState]);
 
@@ -156,7 +165,7 @@ export function CategoryRow({ section, onSelectItem, onViewAll }: CategoryRowPro
             type="button"
             onClick={() => scrollByDirection('left')}
             aria-label={`Scroll ${section.title} left`}
-            className="hidden lg:flex absolute -left-4 top-[36%] z-20 h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-[#191B23]/92 border border-white/[0.12] text-[#F2F3F7] shadow-lg backdrop-blur-md transition-all duration-200 hover:border-[#647CFF] hover:scale-105 hover:text-white active:scale-95 opacity-0 group-hover/shelf:opacity-100 focus-visible:opacity-100 cursor-pointer"
+            className="hidden lg:flex absolute -left-4 top-[36%] z-20 h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-[#191B23]/96 border border-white/[0.14] text-[#F2F3F7] shadow-lg transition-[transform,opacity,border-color,color] duration-200 hover:border-[#647CFF] hover:scale-105 hover:text-white active:scale-95 opacity-0 group-hover/shelf:opacity-100 focus-visible:opacity-100 cursor-pointer"
           >
             <ChevronLeft className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -164,7 +173,7 @@ export function CategoryRow({ section, onSelectItem, onViewAll }: CategoryRowPro
 
         <div
           ref={scrollerRef}
-          className="no-scrollbar -mx-5 -mb-2 -mt-3 flex gap-4 overflow-x-auto overscroll-x-contain px-5 scroll-px-5 pb-5 pt-4 scroll-smooth snap-x snap-mandatory sm:-mx-0 sm:gap-5 sm:px-0 sm:scroll-px-0"
+          className="no-scrollbar -mx-5 -mb-2 -mt-3 flex gap-4 overflow-x-auto overscroll-x-contain px-5 scroll-px-5 pb-5 pt-4 snap-x snap-mandatory sm:-mx-0 sm:gap-5 sm:px-0 sm:scroll-px-0"
         >
           {section.items.map((item, idx) => (
             <MediaCard
@@ -189,7 +198,7 @@ export function CategoryRow({ section, onSelectItem, onViewAll }: CategoryRowPro
             type="button"
             onClick={() => scrollByDirection('right')}
             aria-label={`Scroll ${section.title} right`}
-            className="hidden lg:flex absolute -right-4 top-[36%] z-20 h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-[#191B23]/92 border border-white/[0.12] text-[#F2F3F7] shadow-lg backdrop-blur-md transition-all duration-200 hover:border-[#647CFF] hover:scale-105 hover:text-white active:scale-95 opacity-0 group-hover/shelf:opacity-100 focus-visible:opacity-100 cursor-pointer"
+            className="hidden lg:flex absolute -right-4 top-[36%] z-20 h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-[#191B23]/96 border border-white/[0.14] text-[#F2F3F7] shadow-lg transition-[transform,opacity,border-color,color] duration-200 hover:border-[#647CFF] hover:scale-105 hover:text-white active:scale-95 opacity-0 group-hover/shelf:opacity-100 focus-visible:opacity-100 cursor-pointer"
           >
             <ChevronRight className="h-5 w-5" aria-hidden="true" />
           </button>

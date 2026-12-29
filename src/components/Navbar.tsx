@@ -21,10 +21,23 @@ export function Navbar({ activeRoute, onNavigate, onOpenSearch }: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 28);
-    onScroll();
+    let rafId: number | null = null;
+    const update = () => {
+      rafId = null;
+      const next = window.scrollY > 28;
+      setScrolled((prev) => (prev === next ? prev : next));
+    };
+    const onScroll = () => {
+      if (rafId === null) {
+        rafId = window.requestAnimationFrame(update);
+      }
+    };
+    update();
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScroll);
+    };
   }, []);
 
   const handleNavClick = (dest: NavDestination) => {
@@ -35,13 +48,26 @@ export function Navbar({ activeRoute, onNavigate, onOpenSearch }: NavbarProps) {
   return (
     <header className="pointer-events-none fixed inset-x-0 top-0 z-40 px-3 pt-2.5 sm:px-6 sm:pt-3">
       <div
-        className={`pointer-events-auto relative mx-auto max-w-[1400px] rounded-full border transition-[background-color,border-color,box-shadow] duration-300 ${
+        className={`pointer-events-auto relative mx-auto max-w-[1400px] overflow-hidden rounded-full border transition-[background-color,border-color,box-shadow] duration-300 ${
           scrolled || mobileMenuOpen
-            ? 'bg-[#12141C]/26 border-white/[0.20] backdrop-blur-lg backdrop-saturate-[1.35] shadow-[0_12px_32px_-14px_rgba(0,0,0,0.38)]'
-            : 'bg-[#12141C]/18 border-white/[0.18] backdrop-blur-md backdrop-saturate-[1.25] shadow-[0_8px_28px_-14px_rgba(0,0,0,0.28)]'
+            ? 'bg-[#12141C]/26 border-white/[0.24] backdrop-blur-[10px] backdrop-saturate-[1.5] shadow-[0_12px_34px_-12px_rgba(0,0,0,0.42),inset_0_1px_0_rgba(255,255,255,0.36),inset_0_-1px_0_rgba(255,255,255,0.10),inset_0_0_20px_rgba(255,255,255,0.05)]'
+            : 'bg-[#12141C]/18 border-white/[0.22] backdrop-blur-[8px] backdrop-saturate-[1.42] shadow-[0_8px_28px_-12px_rgba(0,0,0,0.32),inset_0_1px_0_rgba(255,255,255,0.32),inset_0_-1px_0_rgba(255,255,255,0.08),inset_0_0_16px_rgba(255,255,255,0.04)]'
         }`}
       >
-        <div className="flex h-14 items-center justify-between gap-4 px-5 sm:gap-8 sm:px-6 lg:px-7">
+        {/* Subtle iOS liquid-glass surface sheen & top rim highlight */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 rounded-full"
+          style={{
+            background:
+              'linear-gradient(180deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.03) 40%, rgba(255,255,255,0) 62%, rgba(255,255,255,0.06) 100%)',
+          }}
+        />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-7 top-0 h-px bg-gradient-to-r from-transparent via-white/45 to-transparent"
+        />
+        <div className="relative flex h-14 items-center justify-between gap-4 px-5 sm:gap-8 sm:px-6 lg:px-7">
           {/* Zone 1: Brand Wordmark */}
           <button
             type="button"
@@ -110,10 +136,18 @@ export function Navbar({ activeRoute, onNavigate, onOpenSearch }: NavbarProps) {
       {/* Clean matte blurred mobile menu */}
       {mobileMenuOpen && (
         <nav
-          className="pointer-events-auto mx-auto mt-2 max-w-[1400px] rounded-3xl border border-white/[0.20] bg-[#12141C]/34 p-2.5 shadow-[0_18px_40px_-16px_rgba(0,0,0,0.48)] backdrop-blur-xl backdrop-saturate-[1.35] md:hidden animate-menu-in"
+          className="pointer-events-auto relative mx-auto mt-2 max-w-[1400px] overflow-hidden rounded-3xl border border-white/[0.24] bg-[#12141C]/34 p-2.5 shadow-[0_18px_40px_-16px_rgba(0,0,0,0.48),inset_0_1px_0_rgba(255,255,255,0.32),inset_0_-1px_0_rgba(255,255,255,0.08)] backdrop-blur-[16px] backdrop-saturate-[1.5] md:hidden animate-menu-in"
           aria-label="Mobile navigation"
         >
-          <div className="flex flex-col gap-1">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 rounded-3xl"
+            style={{
+              background:
+                'linear-gradient(180deg, rgba(255,255,255,0.11) 0%, rgba(255,255,255,0.02) 45%, rgba(255,255,255,0.05) 100%)',
+            }}
+          />
+          <div className="relative flex flex-col gap-1">
             {NAV_ITEMS.map((item) => {
               const isActive = activeRoute === item.id;
               return (

@@ -137,14 +137,14 @@ export function PointerGlow() {
     <div
       aria-hidden="true"
       className="pointer-events-none fixed inset-0 z-[55] overflow-hidden"
+      style={{ contain: 'strict' }}
     >
       <div
         ref={orbRef}
         className="h-[200px] w-[200px] rounded-full opacity-[0.22] transition-opacity duration-250 ease-out will-change-transform"
         style={{
           background:
-            'radial-gradient(circle, rgba(100, 124, 255, 0.92) 0%, rgba(155, 138, 255, 0.46) 40%, rgba(100, 124, 255, 0) 74%)',
-          filter: 'blur(18px)',
+            'radial-gradient(circle, rgba(100, 124, 255, 0.85) 0%, rgba(155, 138, 255, 0.36) 36%, rgba(100, 124, 255, 0.08) 58%, rgba(100, 124, 255, 0) 74%)',
         }}
       />
     </div>

@@ -209,16 +209,15 @@ export function HeroBanner({ items, resumeMap, onWatchNow, onSelect }: HeroBanne
       {/* Ambient color spill bleeding softly below the hero carousel into the Trending row */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 -bottom-28 z-0 h-64 transition-all duration-700"
+        className="pointer-events-none absolute inset-x-0 -bottom-28 z-0 h-72 transition-opacity duration-700"
         style={{
-          background: `radial-gradient(ellipse 68% 82% at 28% 35%, ${hexToRgba(
+          background: `radial-gradient(ellipse 72% 86% at 28% 35%, ${hexToRgba(
             activeAmbient,
             0.34
-          )}, transparent 72%), radial-gradient(ellipse 56% 72% at 78% 45%, ${hexToRgba(
+          )}, transparent 74%), radial-gradient(ellipse 62% 78% at 78% 45%, ${hexToRgba(
             activeAmbient,
             0.22
-          )}, transparent 74%)`,
-          filter: 'blur(40px)',
+          )}, transparent 76%)`,
         }}
       />
 

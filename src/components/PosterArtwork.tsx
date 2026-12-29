@@ -311,10 +311,11 @@ export function PosterArtwork({
           referrerPolicy="no-referrer"
           loading={priority ? 'eager' : 'lazy'}
           decoding="async"
+          draggable={false}
           fetchPriority={priority && isBackdrop ? 'high' : undefined}
           onLoad={() => setLoadedUrl(sourceUrl)}
           onError={() => setFailedUrl(sourceUrl)}
-          className={`h-full w-full object-cover transition-opacity duration-350 ease-out ${
+          className={`h-full w-full select-none [-webkit-touch-callout:none] [-webkit-user-drag:none] object-cover transition-opacity duration-350 ease-out ${
             isLoaded ? 'opacity-100' : 'opacity-0'
           } ${isBackdrop ? 'object-center scale-[1.03]' : 'object-[center_20%]'}`}
         />

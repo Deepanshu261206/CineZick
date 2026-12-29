@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { catalogService } from '../services/catalogService';
 import type { EpisodeSummary, SeasonSummary } from '../types/media';
 
+import { getPlaybackPercent, type PlaybackProgressRecord } from '../utils/playbackProgress';
+
 interface EpisodeListProps {
   showId: string;
   seasons: SeasonSummary[];
@@ -10,6 +12,7 @@ interface EpisodeListProps {
   playingSeason: number;
   playingEpisode: number;
   isPlayerOpen: boolean;
+  episodeProgressMap?: Record<number, PlaybackProgressRecord>;
   onSelectSeason: (seasonNumber: number) => void;
   onSelectEpisode: (seasonNumber: number, episodeNumber: number) => void;
   onEpisodesLoaded?: (seasonNumber: number, episodes: EpisodeSummary[]) => void;
@@ -26,9 +29,11 @@ function formatRuntime(minutes?: number): string | null {
 function EpisodeThumbnail({
   episode,
   isActive,
+  progressPercent,
 }: {
   episode: EpisodeSummary;
   isActive: boolean;
+  progressPercent?: number | null;
 }) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
@@ -85,15 +90,31 @@ function EpisodeThumbnail({
         }`}
       >
         <span
-          className={`flex h-9 w-9 items-center justify-center rounded-full backdrop-blur-md transition-transform duration-200 ${
+          className={`flex h-9 w-9 items-center justify-center rounded-full transition-transform duration-200 ${
             isActive
               ? 'scale-100 bg-[#647CFF] text-white shadow-[0_4px_16px_rgba(100,124,255,0.65)]'
-              : 'scale-90 border border-white/25 bg-[#101116]/75 text-white group-hover:scale-100'
+              : 'scale-90 border border-white/25 bg-[#101116]/85 text-white group-hover:scale-100'
           }`}
         >
           <Play className="ml-0.5 h-3.5 w-3.5 fill-current" />
         </span>
       </div>
+
+      {typeof progressPercent === 'number' && progressPercent > 0 && (
+        <div
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(progressPercent)}
+          aria-label={`Episode ${episode.episodeNumber} progress`}
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[5px] bg-black/70"
+        >
+          <div
+            className="h-full w-full origin-left bg-gradient-to-r from-[#647CFF] via-[#8495FF] to-[#A5B4FF] shadow-[0_0_10px_rgba(100,124,255,0.9)]"
+            style={{ transform: `scaleX(${Math.max(0.03, Math.min(1, progressPercent / 100))})` }}
+          />
+        </div>
+      )}
     </div>
   );
 }
@@ -227,6 +248,7 @@ export function EpisodeList({
   playingSeason,
   playingEpisode,
   isPlayerOpen,
+  episodeProgressMap,
   onSelectSeason,
   onSelectEpisode,
   onEpisodesLoaded,
@@ -275,14 +297,15 @@ export function EpisodeList({
           name: `Episode ${idx + 1}`,
         }));
 
+  const totalSeasonEpisodes = displayedEpisodes.length;
   const countLabel = isLoading
     ? 'Loading episodes...'
-    : `${displayedEpisodes.length} ${displayedEpisodes.length === 1 ? 'Episode' : 'Episodes'}`;
+    : `${totalSeasonEpisodes} ${totalSeasonEpisodes === 1 ? 'Episode' : 'Episodes'}`;
 
   return (
     <section
       aria-label="Episodes"
-      className="mt-9 rounded-2xl border border-[#262936] bg-[#14161D]"
+      className="mt-9 w-full min-w-0 rounded-2xl border border-[#262936] bg-[#14161D]"
     >
       {/* Header with custom inbuilt season dropdown (unclipped) */}
       <div className="relative z-20 flex flex-wrap items-center justify-between gap-3 rounded-t-2xl border-b border-[#262936] bg-[#191B23] px-4 py-3.5 sm:px-5">
@@ -290,7 +313,9 @@ export function EpisodeList({
           <h2 className="font-[family-name:var(--font-display)] text-base font-semibold text-white">
             Episodes
           </h2>
-          <span className="text-xs font-medium text-[#989DB0] tabular-nums">{countLabel}</span>
+          <span className="text-xs font-medium tabular-nums text-[#989DB0]">
+            {countLabel}
+          </span>
         </div>
 
         <SeasonDropdown
@@ -331,18 +356,30 @@ export function EpisodeList({
             const runtimeLabel = formatRuntime(ep.runtimeMinutes);
 
             return (
-              <li key={`${selectedSeason}-${ep.episodeNumber}`}>
+              <li
+                key={`${selectedSeason}-${ep.episodeNumber}`}
+                className={`group flex w-full items-start border-l-2 transition-colors duration-150 ${
+                  isActive
+                    ? 'border-l-[#647CFF] bg-[#647CFF]/12'
+                    : 'border-l-transparent hover:bg-[#1E212B]'
+                }`}
+              >
                 <button
                   type="button"
                   onClick={() => onSelectEpisode(selectedSeason, ep.episodeNumber)}
                   aria-current={isActive ? 'true' : undefined}
-                  className={`group flex w-full items-start gap-3.5 border-l-2 px-4 py-3.5 text-left transition-all duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#647CFF] sm:gap-4 sm:px-5 ${
-                    isActive
-                      ? 'border-l-[#647CFF] bg-[#647CFF]/12'
-                      : 'border-l-transparent hover:bg-[#1E212B]'
-                  }`}
+                  className="flex min-w-0 flex-1 items-start gap-3.5 px-4 py-3.5 text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#647CFF] sm:gap-4 sm:px-5"
                 >
-                  <EpisodeThumbnail episode={ep} isActive={isActive} />
+                  <EpisodeThumbnail
+                    episode={ep}
+                    isActive={isActive}
+                    progressPercent={getPlaybackPercent(
+                      episodeProgressMap?.[ep.episodeNumber],
+                      ep.runtimeMinutes && ep.runtimeMinutes > 0
+                        ? ep.runtimeMinutes * 60
+                        : undefined
+                    )}
+                  />
 
                   <div className="min-w-0 flex-1 pt-0.5">
                     <div className="flex items-start justify-between gap-2">

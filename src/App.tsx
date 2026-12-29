@@ -3,7 +3,7 @@ import { RefreshCw } from 'lucide-react';
 import { AdFreeModal } from './components/AdFreeModal';
 import { CategoryGridView } from './components/CategoryGridView';
 import { CategoryRow } from './components/CategoryRow';
-import { ContinueWatchingRow } from './components/ContinueWatchingRow';
+import { ContinueWatchingRow, type ContinueProgress } from './components/ContinueWatchingRow';
 import { Footer } from './components/Footer';
 import { HeroBanner } from './components/HeroBanner';
 import { LoadingSkeleton, DetailLoadingSkeleton } from './components/LoadingSkeleton';
@@ -11,11 +11,18 @@ import { MediaDetailView } from './components/MediaDetailView';
 import { Navbar, type NavDestination } from './components/Navbar';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PointerGlow } from './components/PointerGlow';
+import { QuickPeekProvider } from './components/QuickPeekProvider';
 import { ScrollToTopButton } from './components/ScrollToTopButton';
 import { SearchModal } from './components/SearchModal';
 import { useAdFree } from './hooks/useAdFree';
 import { useCatalog } from './hooks/useCatalog';
 import { useContinueWatching } from './hooks/useContinueWatching';
+import { usePlaybackProgress } from './hooks/usePlaybackProgress';
+import {
+  formatShortRemaining,
+  getPlaybackPercent,
+  playbackKey,
+} from './utils/playbackProgress';
 import { catalogService } from './services/catalogService';
 import type { CategoryId, CategorySection, Genre, MediaItem } from './types/media';
 import {
@@ -113,6 +120,62 @@ export default function App() {
     removeEntry,
     clearAll: clearContinueWatching,
   } = useContinueWatching();
+
+  const { progressMap: playbackMap } = usePlaybackProgress();
+  const [cwDurationMap, setCwDurationMap] = useState<Record<string, number>>({});
+  const hydratedDurationKeysRef = useRef<Set<string>>(new Set());
+
+  // When bingeapi.st sends watch time without duration, resolve the real TMDB movie/episode runtime
+  useEffect(() => {
+    const missing = continueEntries.filter((entry) => {
+      const seasonNum = entry.type === 'tv' ? (entry.season ?? 1) : undefined;
+      const epNum = entry.type === 'tv' ? (entry.episode ?? 1) : undefined;
+      const key = playbackKey(entry.id, seasonNum, epNum);
+      const record = playbackMap[key];
+      if (!record || record.completed || record.currentTime <= 0 || record.duration > 0) {
+        return false;
+      }
+      if (hydratedDurationKeysRef.current.has(key)) return false;
+      return /^tmdb-(?:movie|tv)-\d+$/i.test(entry.id);
+    });
+    if (missing.length === 0) return;
+
+    let cancelled = false;
+    for (const entry of missing) {
+      const seasonNum = entry.type === 'tv' ? (entry.season ?? 1) : undefined;
+      const epNum = entry.type === 'tv' ? (entry.episode ?? 1) : undefined;
+      const key = playbackKey(entry.id, seasonNum, epNum);
+      hydratedDurationKeysRef.current.add(key);
+
+      const resolveDuration = async (): Promise<number | null> => {
+        if (entry.type === 'tv' && seasonNum !== undefined && epNum !== undefined) {
+          const seasonPayload = await catalogService
+            .getSeasonEpisodes(entry.id, seasonNum)
+            .catch(() => null);
+          const epRuntime = seasonPayload?.episodes?.find((e) => e.episodeNumber === epNum)?.runtimeMinutes;
+          if (epRuntime && epRuntime > 0) return epRuntime * 60;
+        }
+        const detailed = await catalogService.getTitleById(entry.id).catch(() => null);
+        if (detailed?.runtimeMinutes && detailed.runtimeMinutes > 0) {
+          return detailed.runtimeMinutes * 60;
+        }
+        return null;
+      };
+
+      void resolveDuration().then((seconds) => {
+        if (cancelled) return;
+        if (seconds && seconds > 0) {
+          setCwDurationMap((prev) => (prev[key] === seconds ? prev : { ...prev, [key]: seconds }));
+        } else {
+          hydratedDurationKeysRef.current.delete(key);
+        }
+      });
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [continueEntries, playbackMap]);
 
   const {
     state: adFreeState,
@@ -335,10 +398,39 @@ export default function App() {
     [catalog, mergeEnrichedItem, recordWatched, navigateTo]
   );
 
+  const getContinueProgress = useCallback(
+    (entry: ContinueWatchingEntry): ContinueProgress | null => {
+      const key =
+        entry.type === 'tv'
+          ? playbackKey(entry.id, entry.season ?? 1, entry.episode ?? 1)
+          : playbackKey(entry.id);
+      const record = playbackMap[key];
+      const catalogMatch = catalog.find((c) => c.id === entry.id);
+      const fallbackDurationSeconds =
+        cwDurationMap[key] ??
+        (catalogMatch?.runtimeMinutes && catalogMatch.runtimeMinutes > 0
+          ? catalogMatch.runtimeMinutes * 60
+          : undefined);
+      const percent = getPlaybackPercent(record, fallbackDurationSeconds);
+      if (percent === null || !record) return null;
+      return {
+        percent,
+        label: formatShortRemaining(record),
+      };
+    },
+    [catalog, cwDurationMap, playbackMap]
+  );
+
   const handleWatchProgress = useCallback(
     (
       item: MediaItem,
-      progress?: { season?: number; episode?: number; episodeName?: string }
+      progress?: {
+        season?: number;
+        episode?: number;
+        episodeName?: string;
+        totalEpisodes?: number;
+        seasonEpisodeCount?: number;
+      }
     ) => {
       recordWatched(item, progress);
       const nextDetail: AppView = {
@@ -450,7 +542,12 @@ export default function App() {
   }, [view, activeCategory, activeItem, deepLinkLoadingId, deepLinkFailedId]);
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#101116] text-[#F2F3F7]">
+    <QuickPeekProvider
+      onSelectItem={handleSelectItem}
+      onWatchNow={handleWatchNowFromHero}
+      onEnriched={mergeEnrichedItem}
+    >
+      <div className="flex min-h-screen flex-col bg-[#101116] text-[#F2F3F7]">
       <Navbar
         activeRoute={view.kind}
         onNavigate={handleNavigate}
@@ -541,6 +638,7 @@ export default function App() {
                 <div className="relative z-10 mt-12 space-y-14 sm:mt-14 sm:space-y-16 lg:space-y-[72px]">
                   <ContinueWatchingRow
                     entries={continueEntries}
+                    getProgress={getContinueProgress}
                     onResume={handleResumeEntry}
                     onRemove={removeEntry}
                     onClearAll={clearContinueWatching}
@@ -634,7 +732,6 @@ export default function App() {
 
       <ScrollToTopButton />
       <PointerGlow />
-      <div aria-hidden="true" className="film-grain-overlay" />
 
       {isNavigating && (
         <div
@@ -655,5 +752,6 @@ export default function App() {
       )}
       <OfflineIndicator />
     </div>
+    </QuickPeekProvider>
   );
 }

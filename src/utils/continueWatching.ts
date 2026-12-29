@@ -43,6 +43,8 @@ export interface ContinueWatchingEntry {
   season?: number;
   episode?: number;
   episodeName?: string;
+  totalEpisodes?: number;
+  seasonEpisodeCount?: number;
   updatedAt: number;
 }
 
@@ -50,6 +52,8 @@ export interface WatchProgressInput {
   season?: number;
   episode?: number;
   episodeName?: string;
+  totalEpisodes?: number;
+  seasonEpisodeCount?: number;
 }
 
 function isSafeString(value: unknown, maxLen = 300): value is string {
@@ -107,6 +111,10 @@ export function createContinueWatchingEntry(
   now: number = Date.now()
 ): ContinueWatchingEntry {
   const isTv = item.type === 'tv';
+  const resolvedSeason = isTv ? sanitizePositiveInt(progress.season) ?? 1 : undefined;
+  const matchingSeasonCount = isTv
+    ? item.seasonList?.find((s) => s.seasonNumber === resolvedSeason)?.episodeCount
+    : undefined;
   return {
     id: item.id,
     title: item.title,
@@ -117,12 +125,18 @@ export function createContinueWatchingEntry(
     rating: item.rating,
     genres: item.genres,
     artwork: item.artwork,
-    season: isTv ? sanitizePositiveInt(progress.season) ?? 1 : undefined,
+    season: resolvedSeason,
     episode: isTv ? sanitizePositiveInt(progress.episode) ?? 1 : undefined,
     episodeName:
       isTv && typeof progress.episodeName === 'string' && progress.episodeName.trim()
         ? progress.episodeName.trim().slice(0, 140)
         : undefined,
+    totalEpisodes: isTv
+      ? sanitizePositiveInt(progress.totalEpisodes ?? item.episodes)
+      : undefined,
+    seasonEpisodeCount: isTv
+      ? sanitizePositiveInt(progress.seasonEpisodeCount ?? matchingSeasonCount)
+      : undefined,
     updatedAt: now,
   };
 }
@@ -148,6 +162,10 @@ export function upsertContinueWatching(
               : existing.season === incoming.season && existing.episode === incoming.episode
                 ? existing.episodeName
                 : undefined,
+          totalEpisodes: incoming.totalEpisodes ?? existing.totalEpisodes,
+          seasonEpisodeCount:
+            incoming.seasonEpisodeCount ??
+            (existing.season === incoming.season ? existing.seasonEpisodeCount : undefined),
         }
       : {
           ...existing,
@@ -197,6 +215,10 @@ export function parseContinueWatching(raw: string | null): ContinueWatchingEntry
       const episode = obj.type === 'tv' ? sanitizePositiveInt(obj.episode) ?? 1 : undefined;
       const episodeName =
         obj.type === 'tv' && isSafeString(obj.episodeName, 140) ? obj.episodeName.trim() : undefined;
+      const totalEpisodes =
+        obj.type === 'tv' ? sanitizePositiveInt(obj.totalEpisodes) : undefined;
+      const seasonEpisodeCount =
+        obj.type === 'tv' ? sanitizePositiveInt(obj.seasonEpisodeCount) : undefined;
 
       seen.add(obj.id);
       entries.push({
@@ -224,6 +246,8 @@ export function parseContinueWatching(raw: string | null): ContinueWatchingEntry
         season,
         episode,
         episodeName,
+        totalEpisodes,
+        seasonEpisodeCount,
         updatedAt,
       });
     }
