@@ -4,13 +4,14 @@ interface AdSlotProps {
   src: string;
   id: string;
   zone?: string;
+  cfasync?: boolean;
 }
 
 type AdScriptElement = HTMLScriptElement & {
   settings?: Record<string, unknown>;
 };
 
-export function AdSlot({ src, id, zone }: AdSlotProps) {
+export function AdSlot({ src, id, zone, cfasync }: AdSlotProps) {
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -25,11 +26,14 @@ export function AdSlot({ src, id, zone }: AdSlotProps) {
     } else {
       script.settings = {};
     }
+    if (cfasync !== undefined) {
+      script.dataset.cfasync = String(cfasync);
+    }
     script.src = src;
     script.async = true;
     script.referrerPolicy = 'no-referrer-when-downgrade';
     container.appendChild(script);
-  }, [src, id, zone]);
+  }, [src, id, zone, cfasync]);
 
   return (
     <div

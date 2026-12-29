@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ShieldCheck, Sparkles } from 'lucide-react';
 import type { AdFreeState } from '../hooks/useAdFree';
 import { AdSlot } from './AdSlot';
@@ -36,6 +36,20 @@ const POPUNDER_SCRIPT = {
   src: '//rude-movie.com/c/DV9K6.bO2e5BlVSbWbQ/9wN/zic/4ZNLzSIS3/N/y/0J3CN/zwg-3KMmjKgyxL',
 };
 
+const MONETAG_SCRIPTS = [
+  {
+    id: 'monetag-12592260',
+    src: 'https://al5sm.com/tag.min.js',
+    zone: '12592260',
+  },
+  {
+    id: 'monetag-multitag-328767',
+    src: 'https://quge5.com/88/tag.min.js',
+    zone: '328767',
+    cfasync: false,
+  },
+];
+
 export function Footer({
   adFreeState,
   onNavigate,
@@ -45,6 +59,15 @@ export function Footer({
 }: FooterProps) {
   const [togglingOff, setTogglingOff] = useState(false);
   const isAdFree = adFreeState === 'ad-free';
+
+  useEffect(() => {
+    if (!isAdFree || typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+    navigator.serviceWorker
+      .getRegistration()
+      .then((reg) => reg?.pushManager?.getSubscription())
+      .then((sub) => (sub ? sub.unsubscribe() : undefined))
+      .catch(() => {});
+  }, [isAdFree]);
 
   const handleToggleSwitch = async () => {
     if (togglingOff) return;
@@ -69,6 +92,15 @@ export function Footer({
       {adFreeState === 'ads' && (
         <>
           <AdSlot id={POPUNDER_SCRIPT.id} src={POPUNDER_SCRIPT.src} />
+          {MONETAG_SCRIPTS.map((ad) => (
+            <AdSlot
+              key={ad.id}
+              id={ad.id}
+              src={ad.src}
+              zone={ad.zone}
+              cfasync={ad.cfasync}
+            />
+          ))}
           <div className="mx-auto my-5 flex w-full max-w-[1440px] flex-wrap items-center justify-center gap-4 px-5 sm:my-6 sm:px-8 lg:px-12">
             {AD_SCRIPTS.map((ad) => (
               <AdSlot key={ad.id} id={ad.id} src={ad.src} />
