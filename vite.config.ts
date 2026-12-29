@@ -62,6 +62,7 @@ export default defineConfig(() => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+          globIgnores: ['**/assets/aistudio/**'],
           cleanupOutdatedCaches: true,
           clientsClaim: true,
           skipWaiting: true,
@@ -73,6 +74,8 @@ export default defineConfig(() => {
                 url.hostname.includes('burdensome-border.com') ||
                 url.hostname.includes('rude-movie.com') ||
                 url.hostname.includes('al5sm.com') ||
+                url.hostname.includes('quge5.com') ||
+                url.hostname.includes('5gvci.com') ||
                 url.hostname.includes('bingeapi.st'),
               handler: 'NetworkOnly',
             },
@@ -150,6 +153,38 @@ export default defineConfig(() => {
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
           }
+        },
+      },
+      // Merge Monetag Multitag service worker into the generated dist/sw.js so both
+      // Monetag verification/push and CineZick's PWA offline cache work at /sw.js.
+      // Wrapped in try/catch so ad blockers failing to load 5gvci.com cannot break PWA SW install.
+      {
+        name: 'append-monetag-sw',
+        apply: 'build',
+        closeBundle: {
+          order: 'post',
+          sequential: true,
+          handler(): void {
+            const swPath = path.resolve(__dirname, 'dist', 'sw.js');
+            if (!fs.existsSync(swPath)) {
+              return;
+            }
+            const current = fs.readFileSync(swPath, 'utf8');
+            if (current.includes('12592317')) {
+              return;
+            }
+            const monetagSw = `
+self.options = {
+    "domain": "5gvci.com",
+    "zoneId": 12592317
+}
+self.lary = ""
+try {
+importScripts('https://5gvci.com/act/files/service-worker.min.js?r=sw')
+} catch (e) {}
+`;
+            fs.writeFileSync(swPath, `${current.trimEnd()}\n${monetagSw}`, 'utf8');
+          },
         },
       },
     ],
