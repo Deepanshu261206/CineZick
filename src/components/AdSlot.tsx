@@ -3,28 +3,33 @@ import { useEffect, useRef } from 'react';
 interface AdSlotProps {
   src: string;
   id: string;
+  zone?: string;
 }
 
 type AdScriptElement = HTMLScriptElement & {
   settings?: Record<string, unknown>;
 };
 
-export function AdSlot({ src, id }: AdSlotProps) {
+export function AdSlot({ src, id, zone }: AdSlotProps) {
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
-    if (container.querySelector(`script[data-ad-slot="${id}"]`)) return;
+    if (document.querySelector(`script[data-ad-slot="${id}"]`)) return;
 
     const script = document.createElement('script') as AdScriptElement;
     script.dataset.adSlot = id;
-    script.settings = {};
+    if (zone) {
+      script.dataset.zone = zone;
+    } else {
+      script.settings = {};
+    }
     script.src = src;
     script.async = true;
     script.referrerPolicy = 'no-referrer-when-downgrade';
     container.appendChild(script);
-  }, [src, id]);
+  }, [src, id, zone]);
 
   return (
     <div

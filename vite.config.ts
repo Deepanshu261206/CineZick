@@ -72,6 +72,7 @@ export default defineConfig(() => {
               urlPattern: ({url}) =>
                 url.hostname.includes('burdensome-border.com') ||
                 url.hostname.includes('rude-movie.com') ||
+                url.hostname.includes('al5sm.com') ||
                 url.hostname.includes('bingeapi.st'),
               handler: 'NetworkOnly',
             },
