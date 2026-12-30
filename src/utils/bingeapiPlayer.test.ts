@@ -56,6 +56,16 @@ test('buildBingeapiEmbedUrl matches the exact movie and TV URL formats with unen
     }),
     `https://bingeapi.st/embed/tv/1396/1/2?sub_lang=eng&sub_os=1&servers=${DEFAULT_SERVERS}&right_click=0&title=0`
   );
+
+  assert.equal(
+    buildBingeapiEmbedUrl({
+      mediaType: 'movie',
+      id: '27205',
+      title: '1',
+      resume: '0',
+    }),
+    `https://bingeapi.st/embed/movie/27205?sub_lang=eng&sub_os=1&servers=${DEFAULT_SERVERS}&right_click=0&title=1&resume=0`
+  );
 });
 
 test('buildBingeapiEmbedUrl validates IDs and sanitizes invalid parameters', () => {

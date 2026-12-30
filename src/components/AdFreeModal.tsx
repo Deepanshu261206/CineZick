@@ -203,7 +203,7 @@ export function AdFreeModal({
               </p>
             )}
 
-            <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+            <form onSubmit={handleSubmit} autoComplete="off" className="mt-5 space-y-4">
               <div>
                 <label htmlFor="ad-free-code-input" className="sr-only">
                   Access code
@@ -212,16 +212,25 @@ export function AdFreeModal({
                   <input
                     ref={inputRef}
                     id="ad-free-code-input"
-                    type={showCode ? 'text' : 'password'}
+                    name="cinezick-access-code"
+                    type="text"
+                    inputMode="text"
                     value={code}
                     onChange={(e) => setCode(e.target.value)}
                     placeholder="Enter access code"
                     autoComplete="off"
+                    autoCorrect="off"
                     autoCapitalize="none"
                     spellCheck={false}
+                    data-lpignore="true"
+                    data-1p-ignore="true"
+                    data-bwignore="true"
+                    data-form-type="other"
                     maxLength={64}
                     disabled={submitting || !configured}
-                    className="h-12 w-full rounded-2xl border border-white/[0.12] bg-[#0F1118] pr-11 pl-4 text-sm text-white placeholder-[#6E7387] transition-colors focus:border-[#647CFF] focus:outline-none disabled:opacity-50"
+                    className={`h-12 w-full rounded-2xl border border-white/[0.12] bg-[#0F1118] pr-11 pl-4 text-sm text-white placeholder-[#6E7387] transition-colors focus:border-[#647CFF] focus:outline-none disabled:opacity-50 ${
+                      showCode ? '' : '[-webkit-text-security:disc]'
+                    }`}
                   />
                   <button
                     type="button"

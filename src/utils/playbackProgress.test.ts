@@ -125,3 +125,58 @@ test('parseBingeapiPlayerMessage supports broadened formats only when trustedFra
     null
   );
 });
+
+test('parseBingeapiPlayerMessage extracts season and episode changes', () => {
+  assert.deepEqual(
+    parseBingeapiPlayerMessage({
+      source: 'bingeapi_player',
+      event: 'episode_change',
+      info: { season: 1, episode: 6 },
+    }),
+    { type: 'episode', season: 1, episode: 6 }
+  );
+  assert.deepEqual(
+    parseBingeapiPlayerMessage(
+      { event: 'timeupdate', currentTime: 12, duration: 2400, season: 2, episode: 1 },
+      undefined,
+      { trustedFrame: true }
+    ),
+    { type: 'time', currentTime: 12, duration: 2400, season: 2, episode: 1 }
+  );
+  assert.deepEqual(
+    parseBingeapiPlayerMessage({ season: 1, episode: 6 }, undefined, { trustedFrame: true }),
+    { type: 'episode', season: 1, episode: 6 }
+  );
+  assert.deepEqual(
+    parseBingeapiPlayerMessage({
+      source: 'bingeapi_player',
+      event: 'next_episode',
+      info: null,
+    }),
+    { type: 'next_episode' }
+  );
+  assert.deepEqual(
+    parseBingeapiPlayerMessage(
+      { url: 'https://bingeapi.st/embed/tv/1396/2/3' },
+      undefined,
+      { trustedFrame: true }
+    ),
+    { type: 'episode', season: 2, episode: 3 }
+  );
+  assert.deepEqual(
+    parseBingeapiPlayerMessage(
+      { event: 'ready', info: { title: 'Breaking Bad S1 E6' } },
+      undefined,
+      { trustedFrame: true }
+    ),
+    { type: 'episode', season: 1, episode: 6 }
+  );
+  assert.deepEqual(
+    parseBingeapiPlayerMessage({
+      source: 'bingeapi_player',
+      event: 'seek',
+      info: { currentTime: 2, duration: 2400 },
+    }),
+    { type: 'time', currentTime: 2, duration: 2400, isSeek: true }
+  );
+});

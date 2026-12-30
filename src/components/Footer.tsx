@@ -48,6 +48,11 @@ const MONETAG_SCRIPTS = [
     zone: '328767',
     cfasync: false,
   },
+  {
+    id: 'monetag-vignette-12602350',
+    src: 'https://n6wxm.com/vignette.min.js',
+    zone: '12602350',
+  },
 ];
 
 export function Footer({

@@ -3,7 +3,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { catalogService } from '../services/catalogService';
 import type { CastMember, CategorySection, EpisodeSummary, MediaItem } from '../types/media';
 import { formatRuntimeOrSeasons, getRelatedTitles } from '../utils/catalogFilters';
-import { getAvailableSeasons, getEmbedTargetForItem } from '../utils/bingeapiPlayer';
+import {
+  getAvailableSeasons,
+  getEmbedTargetForItem,
+} from '../utils/bingeapiPlayer';
 import { getLanguageDisplay } from '../utils/languageDisplay';
 import { extractAmbientColorFromImage, hexToRgba } from '../utils/posterPalette';
 import { CastStrip } from './CastStrip';
@@ -138,7 +141,7 @@ export function MediaDetailView({
   );
 
   const handleSelectEpisode = useCallback(
-    (nextSeason: number, nextEpisode: number) => {
+    (nextSeason: number, nextEpisode: number, shouldScroll = true) => {
       const nextEpName = episodeMap[nextSeason]?.find(
         (ep) => ep.episodeNumber === nextEpisode
       )?.name;
@@ -156,11 +159,20 @@ export function MediaDetailView({
         totalEpisodes: current.episodes,
         seasonEpisodeCount: seasonCount,
       });
-      requestAnimationFrame(() => {
-        playerContainerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      });
+      if (shouldScroll) {
+        requestAnimationFrame(() => {
+          playerContainerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+      }
     },
     [current, episodeMap, onWatchProgress]
+  );
+
+  const handlePlayerEpisodeChange = useCallback(
+    (nextSeason: number, nextEpisode: number, options?: { fromIframe?: boolean }) => {
+      handleSelectEpisode(nextSeason, nextEpisode, !options?.fromIframe);
+    },
+    [handleSelectEpisode]
   );
 
   useEffect(() => {
@@ -595,6 +607,7 @@ export function MediaDetailView({
                   episode={playingEpisode}
                   episodeName={activeEpisodeName}
                   fallbackDurationSeconds={fallbackDurationSeconds}
+                  onEpisodeChange={handlePlayerEpisodeChange}
                   onPlaybackProgress={handlePlayerProgress}
                 />
               </div>

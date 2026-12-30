@@ -50,23 +50,10 @@ export function Navbar({ activeRoute, onNavigate, onOpenSearch }: NavbarProps) {
       <div
         className={`pointer-events-auto relative mx-auto max-w-[1400px] overflow-hidden rounded-full border transition-[background-color,border-color,box-shadow] duration-300 ${
           scrolled || mobileMenuOpen
-            ? 'bg-[#12141C]/26 border-white/[0.24] backdrop-blur-[10px] backdrop-saturate-[1.5] shadow-[0_12px_34px_-12px_rgba(0,0,0,0.42),inset_0_1px_0_rgba(255,255,255,0.36),inset_0_-1px_0_rgba(255,255,255,0.10),inset_0_0_20px_rgba(255,255,255,0.05)]'
-            : 'bg-[#12141C]/18 border-white/[0.22] backdrop-blur-[8px] backdrop-saturate-[1.42] shadow-[0_8px_28px_-12px_rgba(0,0,0,0.32),inset_0_1px_0_rgba(255,255,255,0.32),inset_0_-1px_0_rgba(255,255,255,0.08),inset_0_0_16px_rgba(255,255,255,0.04)]'
+            ? 'bg-[#12141C]/30 border-white/[0.14] backdrop-blur-[12px] backdrop-saturate-[1.7] shadow-[0_12px_34px_-12px_rgba(0,0,0,0.44)]'
+            : 'bg-[#12141C]/20 border-white/[0.12] backdrop-blur-[10px] backdrop-saturate-[1.6] shadow-[0_8px_28px_-12px_rgba(0,0,0,0.34)]'
         }`}
       >
-        {/* Subtle iOS liquid-glass surface sheen & top rim highlight */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 rounded-full"
-          style={{
-            background:
-              'linear-gradient(180deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.03) 40%, rgba(255,255,255,0) 62%, rgba(255,255,255,0.06) 100%)',
-          }}
-        />
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-7 top-0 h-px bg-gradient-to-r from-transparent via-white/45 to-transparent"
-        />
         <div className="relative flex h-14 items-center justify-between gap-4 px-5 sm:gap-8 sm:px-6 lg:px-7">
           {/* Zone 1: Brand Wordmark */}
           <button
@@ -91,8 +78,8 @@ export function Navbar({ activeRoute, onNavigate, onOpenSearch }: NavbarProps) {
                   aria-current={isActive ? 'page' : undefined}
                   className={`rounded-full px-4 py-1.5 text-sm font-medium transition-all duration-200 active:scale-[0.96] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#647CFF] ${
                     isActive
-                      ? 'bg-white/[0.15] text-white'
-                      : 'text-[#DDE1EE] hover:bg-white/[0.09] hover:text-white'
+                      ? 'bg-white/[0.14] text-white'
+                      : 'text-[#DDE1EE] hover:bg-white/[0.08] hover:text-white'
                   }`}
                 >
                   {item.label}
@@ -136,17 +123,9 @@ export function Navbar({ activeRoute, onNavigate, onOpenSearch }: NavbarProps) {
       {/* Clean matte blurred mobile menu */}
       {mobileMenuOpen && (
         <nav
-          className="pointer-events-auto relative mx-auto mt-2 max-w-[1400px] overflow-hidden rounded-3xl border border-white/[0.24] bg-[#12141C]/34 p-2.5 shadow-[0_18px_40px_-16px_rgba(0,0,0,0.48),inset_0_1px_0_rgba(255,255,255,0.32),inset_0_-1px_0_rgba(255,255,255,0.08)] backdrop-blur-[16px] backdrop-saturate-[1.5] md:hidden animate-menu-in"
+          className="pointer-events-auto relative mx-auto mt-2 max-w-[1400px] overflow-hidden rounded-3xl border border-white/[0.14] bg-[#12141C]/36 p-2.5 shadow-[0_18px_40px_-16px_rgba(0,0,0,0.50)] backdrop-blur-[16px] backdrop-saturate-[1.7] md:hidden animate-menu-in"
           aria-label="Mobile navigation"
         >
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 rounded-3xl"
-            style={{
-              background:
-                'linear-gradient(180deg, rgba(255,255,255,0.11) 0%, rgba(255,255,255,0.02) 45%, rgba(255,255,255,0.05) 100%)',
-            }}
-          />
           <div className="relative flex flex-col gap-1">
             {NAV_ITEMS.map((item) => {
               const isActive = activeRoute === item.id;

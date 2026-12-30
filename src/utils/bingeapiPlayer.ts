@@ -21,6 +21,10 @@ export interface BingeapiEmbedOptions {
   servers?: string;
   rightClick?: string;
   title?: '0' | '1';
+  resume?: '0' | '1';
+  next?: '0' | '1';
+  autonext?: '0' | '1';
+  episodes?: '0' | '1';
 }
 
 export function sanitizePositiveInt(value: number | undefined, fallback = 1): number {
@@ -55,8 +59,16 @@ export function buildBingeapiEmbedUrl(options: BingeapiEmbedOptions): string | n
 
   const titleParam =
     options.title === '0' || options.title === '1' ? `&title=${options.title}` : '';
+  const resumeParam =
+    options.resume === '0' || options.resume === '1' ? `&resume=${options.resume}` : '';
+  const nextParam =
+    options.next === '0' || options.next === '1' ? `&next=${options.next}` : '';
+  const autonextParam =
+    options.autonext === '0' || options.autonext === '1' ? `&autonext=${options.autonext}` : '';
+  const episodesParam =
+    options.episodes === '0' || options.episodes === '1' ? `&episodes=${options.episodes}` : '';
 
-  return `${BINGEAPI_ORIGIN}${basePath}?sub_lang=${subLang}&sub_os=${subOs}&servers=${servers}&right_click=${rightClick}${titleParam}`;
+  return `${BINGEAPI_ORIGIN}${basePath}?sub_lang=${subLang}&sub_os=${subOs}&servers=${servers}&right_click=${rightClick}${titleParam}${resumeParam}${nextParam}${autonextParam}${episodesParam}`;
 }
 
 export function getEmbedTargetForItem(

@@ -13,9 +13,12 @@ export interface PlaybackProgressRecord {
 export type PlaybackProgressMap = Record<string, PlaybackProgressRecord>;
 
 export interface BingeapiParsedMessage {
-  type: 'time' | 'duration' | 'pause' | 'ended';
+  type: 'time' | 'duration' | 'pause' | 'ended' | 'episode' | 'next_episode';
   currentTime?: number;
   duration?: number;
+  season?: number;
+  episode?: number;
+  isSeek?: boolean;
 }
 
 export function playbackKey(itemId: string, season?: number, episode?: number): string {
@@ -264,13 +267,82 @@ export function parseBingeapiPlayerMessage(
             : '';
   const eventName = rawEventName.trim().toLowerCase();
 
+  const sanitizePositiveInt = (value: unknown): number | null => {
+    const numeric = typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
+    if (typeof numeric !== 'number' || !Number.isFinite(numeric)) return null;
+    const floored = Math.floor(numeric);
+    if (floored < 1 || floored > 500) return null;
+    return floored;
+  };
+  const extractInt = (keys: string[]): number | undefined => {
+    for (const src of objectsToScan) {
+      if (!src) continue;
+      for (const k of keys) {
+        const val = sanitizePositiveInt(src[k]);
+        if (val !== null) return val;
+      }
+    }
+    return undefined;
+  };
+  const extractFromStrings = (): { season?: number; episode?: number } => {
+    const stringKeys = ['url', 'path', 'href', 'src', 'title', 'name', 'label'];
+    for (const src of objectsToScan) {
+      if (!src) continue;
+      for (const k of stringKeys) {
+        const raw = src[k];
+        if (typeof raw !== 'string' || !raw.trim()) continue;
+        const pathMatch = raw.match(/\/(?:embed\/)?tv\/\d+\/(\d{1,3})\/(\d{1,3})(?:[/?#]|$)/i);
+        if (pathMatch) {
+          const s = sanitizePositiveInt(pathMatch[1]);
+          const e = sanitizePositiveInt(pathMatch[2]);
+          if (s !== null && e !== null) return { season: s, episode: e };
+        }
+        const labelMatch = raw.match(/\bS(\d{1,3})\s*[\s·:x\-]*\s*E(\d{1,3})\b/i);
+        if (labelMatch) {
+          const s = sanitizePositiveInt(labelMatch[1]);
+          const e = sanitizePositiveInt(labelMatch[2]);
+          if (s !== null && e !== null) return { season: s, episode: e };
+        }
+      }
+    }
+    return {};
+  };
+
+  let season = extractInt(['season', 'seasonNumber', 'season_number', 'nextSeason', 'next_season']);
+  let episode = extractInt(['episode', 'episodeNumber', 'episode_number', 'ep', 'nextEpisode', 'next_episode']);
+  if (season === undefined && episode === undefined) {
+    const fromStr = extractFromStrings();
+    season = fromStr.season;
+    episode = fromStr.episode;
+  }
+  const episodeMeta =
+    season !== undefined || episode !== undefined ? { season, episode } : {};
+
+  if (
+    eventName === 'episode' ||
+    eventName === 'episode_change' ||
+    eventName === 'episodechange' ||
+    eventName === 'next_episode' ||
+    eventName === 'next' ||
+    eventName === 'change_episode' ||
+    eventName === 'media_change'
+  ) {
+    if (episode !== undefined || season !== undefined) {
+      return { type: 'episode', ...episodeMeta };
+    }
+    if (eventName === 'next_episode' || eventName === 'next') {
+      return { type: 'next_episode' };
+    }
+    return null;
+  }
+
   if (eventName === 'ended' || eventName === 'complete' || eventName === 'completed') {
     const dur =
       extractSeconds(objectsToScan, DURATION_KEYS) ??
       sanitizeSeconds(info) ??
       fallbackDuration ??
       undefined;
-    return { type: 'ended', duration: dur, currentTime: dur };
+    return { type: 'ended', duration: dur, currentTime: dur, ...episodeMeta };
   }
 
   if (
@@ -280,17 +352,22 @@ export function parseBingeapiPlayerMessage(
     eventName === 'durationchange'
   ) {
     const dur = extractSeconds(objectsToScan, DURATION_KEYS) ?? sanitizeSeconds(info);
-    if (dur === null || dur <= 0) return null;
-    return { type: 'duration', duration: dur };
+    if (dur === null || dur <= 0) {
+      if (episode !== undefined || season !== undefined) {
+        return { type: 'episode', ...episodeMeta };
+      }
+      return null;
+    }
+    return { type: 'duration', duration: dur, ...episodeMeta };
   }
 
+  const isSeek =
+    eventName === 'seek' || eventName === 'seeked' || eventName === 'seeking';
   if (
     eventName === 'time' ||
     eventName === 'timeupdate' ||
     eventName === 'progress' ||
-    eventName === 'seek' ||
-    eventName === 'seeked' ||
-    eventName === 'seeking'
+    isSeek
   ) {
     const time = extractSeconds(objectsToScan, TIME_KEYS) ?? sanitizeSeconds(info);
     const dur = extractSeconds(objectsToScan, DURATION_KEYS) ?? fallbackDuration ?? undefined;
@@ -298,27 +375,46 @@ export function parseBingeapiPlayerMessage(
       // Handle percentage-only progress payloads if duration is known
       const pct = extractSeconds(objectsToScan, ['percent', 'progress']);
       if (pct !== null && pct >= 0 && pct <= 100 && dur && dur > 0) {
-        return { type: 'time', currentTime: (pct / 100) * dur, duration: dur };
+        return {
+          type: 'time',
+          currentTime: (pct / 100) * dur,
+          duration: dur,
+          ...(isSeek ? { isSeek: true } : {}),
+          ...episodeMeta,
+        };
       }
       return null;
     }
-    return { type: 'time', currentTime: time, duration: dur };
+    return {
+      type: 'time',
+      currentTime: time,
+      duration: dur,
+      ...(isSeek ? { isSeek: true } : {}),
+      ...episodeMeta,
+    };
   }
 
   if (eventName === 'pause' || eventName === 'paused') {
     const time =
       extractSeconds(objectsToScan, TIME_KEYS) ?? sanitizeSeconds(info) ?? undefined;
     const dur = extractSeconds(objectsToScan, DURATION_KEYS) ?? fallbackDuration ?? undefined;
-    return { type: 'pause', currentTime: time, duration: dur };
+    return { type: 'pause', currentTime: time, duration: dur, ...episodeMeta };
   }
 
-  // Fallback for trusted frames sending direct `{ currentTime, duration }` without an event string
+  // Fallback for trusted frames sending direct `{ currentTime, duration }` or `{ season, episode }`
   if (trustedFrame && !hasExplicitBingeTag) {
     const time = extractSeconds(objectsToScan, TIME_KEYS);
     const dur = extractSeconds(objectsToScan, DURATION_KEYS) ?? fallbackDuration ?? undefined;
     if (time !== null && (dur !== undefined || time > 0)) {
-      return { type: 'time', currentTime: time, duration: dur };
+      return { type: 'time', currentTime: time, duration: dur, ...episodeMeta };
     }
+    if (episode !== undefined || season !== undefined) {
+      return { type: 'episode', ...episodeMeta };
+    }
+  }
+
+  if (eventName === 'play' && (episode !== undefined || season !== undefined)) {
+    return { type: 'episode', ...episodeMeta };
   }
 
   return null;
