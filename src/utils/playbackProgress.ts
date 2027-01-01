@@ -13,7 +13,7 @@ export interface PlaybackProgressRecord {
 export type PlaybackProgressMap = Record<string, PlaybackProgressRecord>;
 
 export interface BingeapiParsedMessage {
-  type: 'time' | 'duration' | 'pause' | 'ended' | 'episode' | 'next_episode';
+  type: 'time' | 'duration' | 'pause' | 'ended' | 'episode' | 'next_episode' | 'serverchange';
   currentTime?: number;
   duration?: number;
   season?: number;
@@ -322,18 +322,35 @@ export function parseBingeapiPlayerMessage(
     eventName === 'episode' ||
     eventName === 'episode_change' ||
     eventName === 'episodechange' ||
+    eventName === 'episode_changed' ||
+    eventName === 'ep_change' ||
+    eventName === 'epchange' ||
     eventName === 'next_episode' ||
+    eventName === 'nextepisode' ||
+    eventName === 'next_ep' ||
     eventName === 'next' ||
+    eventName === 'autonext' ||
+    eventName === 'auto_next' ||
+    eventName === 'upnext' ||
+    eventName === 'up_next' ||
     eventName === 'change_episode' ||
+    eventName === 'changeepisode' ||
     eventName === 'media_change'
   ) {
     if (episode !== undefined || season !== undefined) {
       return { type: 'episode', ...episodeMeta };
     }
-    if (eventName === 'next_episode' || eventName === 'next') {
+    if (eventName !== 'episode') {
       return { type: 'next_episode' };
     }
     return null;
+  }
+
+  if (eventName === 'serverchange' || eventName === 'server_change' || eventName === 'server') {
+    if (episode !== undefined || season !== undefined) {
+      return { type: 'episode', ...episodeMeta };
+    }
+    return { type: 'serverchange' };
   }
 
   if (eventName === 'ended' || eventName === 'complete' || eventName === 'completed') {

@@ -85,7 +85,10 @@ export function MediaDetailView({
   const playerContainerRef = useRef<HTMLDivElement | null>(null);
   const shareTimerRef = useRef<number | null>(null);
 
+  const lastItemIdRef = useRef(item.id);
   useEffect(() => {
+    if (lastItemIdRef.current === item.id) return;
+    lastItemIdRef.current = item.id;
     setPlayerOpen(initialOpenPlayer);
     setShareCopied(false);
     setSelectedSeason(defaultStartSeason);
@@ -166,13 +169,6 @@ export function MediaDetailView({
       }
     },
     [current, episodeMap, onWatchProgress]
-  );
-
-  const handlePlayerEpisodeChange = useCallback(
-    (nextSeason: number, nextEpisode: number, options?: { fromIframe?: boolean }) => {
-      handleSelectEpisode(nextSeason, nextEpisode, !options?.fromIframe);
-    },
-    [handleSelectEpisode]
   );
 
   useEffect(() => {
@@ -607,7 +603,6 @@ export function MediaDetailView({
                   episode={playingEpisode}
                   episodeName={activeEpisodeName}
                   fallbackDurationSeconds={fallbackDurationSeconds}
-                  onEpisodeChange={handlePlayerEpisodeChange}
                   onPlaybackProgress={handlePlayerProgress}
                 />
               </div>

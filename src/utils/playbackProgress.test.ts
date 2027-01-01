@@ -179,4 +179,20 @@ test('parseBingeapiPlayerMessage extracts season and episode changes', () => {
     }),
     { type: 'time', currentTime: 2, duration: 2400, isSeek: true }
   );
+  assert.deepEqual(
+    parseBingeapiPlayerMessage({
+      source: 'bingeapi_player',
+      event: 'serverchange',
+      info: 'Server 80',
+    }),
+    { type: 'serverchange' }
+  );
+  assert.deepEqual(
+    parseBingeapiPlayerMessage({
+      source: 'bingeapi_player',
+      event: 'autonext',
+      info: null,
+    }),
+    { type: 'next_episode' }
+  );
 });

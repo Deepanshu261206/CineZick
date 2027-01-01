@@ -1,8 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import type { MediaItem } from '../types/media';
 import {
   buildBingeapiEmbedUrl,
-  getAdjacentEpisode,
   getAvailableSeasons,
   getEmbedTargetForItem,
   getEpisodeCountForSeason,
@@ -12,9 +11,6 @@ import { parseBingeapiPlayerMessage } from '../utils/playbackProgress';
 const ALLOWED_BINGEAPI_ORIGIN_RE = /^https:\/\/(?:[\w-]+\.)?bingeapi\.(?:st|com)$/i;
 const SAVE_THROTTLE_MS = 3000;
 const SEEK_SAVE_DELTA_SECONDS = 8;
-const NEAR_END_RATIO = 0.78;
-const AUTO_ADVANCE_COOLDOWN_MS = 8000;
-const SEEK_GUARD_MS = 4000;
 
 interface EmbedPlayerProps {
   item: MediaItem;
@@ -22,7 +18,6 @@ interface EmbedPlayerProps {
   episode?: number;
   episodeName?: string;
   fallbackDurationSeconds?: number;
-  onEpisodeChange?: (season: number, episode: number, options?: { fromIframe?: boolean }) => void;
   onPlaybackProgress?: (update: {
     currentTime: number;
     duration: number;
@@ -36,7 +31,6 @@ export function EmbedPlayer({
   episode = 1,
   episodeName,
   fallbackDurationSeconds,
-  onEpisodeChange,
   onPlaybackProgress,
 }: EmbedPlayerProps) {
   const target = getEmbedTargetForItem(item);
@@ -45,30 +39,14 @@ export function EmbedPlayer({
 
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const onProgressRef = useRef(onPlaybackProgress);
-  const onEpisodeChangeRef = useRef(onEpisodeChange);
   const fallbackDurationRef = useRef(fallbackDurationSeconds);
-  const seasonsRef = useRef(seasons);
-
   const lastTimeRef = useRef(0);
   const lastDurationRef = useRef(0);
-  const measuredDurationRef = useRef(0);
   const lastSavedAtRef = useRef(0);
   const lastSavedTimeRef = useRef(0);
-  const maxTimeRef = useRef(0);
-  const endedAtRef = useRef(0);
-  const nearEndRef = useRef(false);
-  const lastSeekAtRef = useRef(0);
-  const lastAutoAdvanceAtRef = useRef(0);
-  const iframeLoadCountRef = useRef(0);
-
-  const currentSeasonRef = useRef(season);
-  const currentEpisodeRef = useRef(episode);
-  const iframeSyncedTargetRef = useRef<{ season: number; episode: number } | null>(null);
 
   onProgressRef.current = onPlaybackProgress;
-  onEpisodeChangeRef.current = onEpisodeChange;
   fallbackDurationRef.current = fallbackDurationSeconds;
-  seasonsRef.current = seasons;
 
   const resolvedSeason = seasons.some((s) => s.seasonNumber === season)
     ? season
@@ -77,41 +55,13 @@ export function EmbedPlayer({
     item.type === 'tv' ? getEpisodeCountForSeason(seasons, resolvedSeason) : 1;
   const resolvedEpisode = Math.min(Math.max(1, episode), episodeCount);
 
-  currentSeasonRef.current = resolvedSeason;
-  currentEpisodeRef.current = resolvedEpisode;
-
-  const nextEpisode =
-    item.type === 'tv'
-      ? getAdjacentEpisode(seasons, resolvedSeason, resolvedEpisode, 'next')
-      : null;
-  const nextEpisodeRef = useRef(nextEpisode);
-  nextEpisodeRef.current = nextEpisode;
-
-  // When an episode change came from inside the iframe itself, avoid reloading the iframe src
-  const [iframeTarget, setIframeTarget] = useState<{ season: number; episode: number }>({
-    season: resolvedSeason,
-    episode: resolvedEpisode,
-  });
-
-  useEffect(() => {
-    const synced = iframeSyncedTargetRef.current;
-    if (synced && synced.season === resolvedSeason && synced.episode === resolvedEpisode) {
-      return;
-    }
-    iframeSyncedTargetRef.current = null;
-    setIframeTarget((prev) =>
-      prev.season === resolvedSeason && prev.episode === resolvedEpisode
-        ? prev
-        : { season: resolvedSeason, episode: resolvedEpisode }
-    );
-  }, [resolvedSeason, resolvedEpisode]);
-
+  // Single source of truth: the iframe URL always matches the selected season & episode.
   const embedUrl = target
     ? buildBingeapiEmbedUrl({
         mediaType: target.mediaType,
         id: target.id,
-        season: iframeTarget.season,
-        episode: iframeTarget.episode,
+        season: resolvedSeason,
+        episode: resolvedEpisode,
         title: '1',
         ...(target.mediaType === 'tv'
           ? { next: '1' as const, autonext: '1' as const }
@@ -119,69 +69,11 @@ export function EmbedPlayer({
       })
     : null;
 
-  const forceReloadNextEpisode = useCallback(() => {
-    const targetNext = nextEpisodeRef.current;
-    if (!targetNext || item.type !== 'tv') return;
-    const cb = onProgressRef.current;
-    if (cb && lastTimeRef.current > 0) {
-      const dur = lastDurationRef.current || fallbackDurationRef.current || 0;
-      cb({ currentTime: lastTimeRef.current, duration: dur, completed: true });
-    }
-    iframeSyncedTargetRef.current = null;
-    onEpisodeChangeRef.current?.(targetNext.season, targetNext.episode, { fromIframe: false });
-  }, [item.type]);
-
-  const advanceToNextEpisodeFromIframe = useCallback(() => {
-    if (item.type !== 'tv') return false;
-    const now = Date.now();
-    if (now - lastAutoAdvanceAtRef.current < AUTO_ADVANCE_COOLDOWN_MS) return false;
-    const next = getAdjacentEpisode(
-      seasonsRef.current,
-      currentSeasonRef.current,
-      currentEpisodeRef.current,
-      'next'
-    );
-    if (!next) return false;
-
-    const cb = onProgressRef.current;
-    if (cb && lastTimeRef.current > 0) {
-      const dur = lastDurationRef.current || fallbackDurationRef.current || 0;
-      cb({ currentTime: lastTimeRef.current, duration: dur, completed: true });
-    }
-
-    lastAutoAdvanceAtRef.current = now;
-    lastTimeRef.current = 0;
-    lastDurationRef.current = 0;
-    measuredDurationRef.current = 0;
-    lastSavedAtRef.current = 0;
-    lastSavedTimeRef.current = 0;
-    maxTimeRef.current = 0;
-    endedAtRef.current = 0;
-    nearEndRef.current = false;
-    iframeSyncedTargetRef.current = { season: next.season, episode: next.episode };
-    onEpisodeChangeRef.current?.(next.season, next.episode, { fromIframe: true });
-    return true;
-  }, [item.type]);
-
-  const handleIframeLoad = useCallback(() => {
-    iframeLoadCountRef.current += 1;
-    if (iframeLoadCountRef.current <= 1 || item.type !== 'tv') return;
-    if (endedAtRef.current > 0 || nearEndRef.current) {
-      advanceToNextEpisodeFromIframe();
-    }
-  }, [advanceToNextEpisodeFromIframe, item.type]);
-
   useEffect(() => {
     lastTimeRef.current = 0;
     lastDurationRef.current = fallbackDurationRef.current ?? 0;
-    measuredDurationRef.current = 0;
     lastSavedAtRef.current = 0;
     lastSavedTimeRef.current = 0;
-    maxTimeRef.current = 0;
-    endedAtRef.current = 0;
-    nearEndRef.current = false;
-    lastSeekAtRef.current = 0;
-    iframeLoadCountRef.current = 0;
 
     if (!embedUrl) return;
 
@@ -203,31 +95,6 @@ export function EmbedPlayer({
       cb({ currentTime, duration, completed });
     };
 
-    const syncEpisodeFromIframe = (incomingSeason?: number, incomingEpisode?: number) => {
-      if (item.type !== 'tv') return;
-      if (incomingSeason === undefined && incomingEpisode === undefined) return;
-      const nextSeason = incomingSeason ?? currentSeasonRef.current;
-      const nextEp = incomingEpisode ?? currentEpisodeRef.current;
-      if (
-        nextSeason === currentSeasonRef.current &&
-        nextEp === currentEpisodeRef.current
-      ) {
-        return;
-      }
-      emitSave(true);
-      lastAutoAdvanceAtRef.current = Date.now();
-      lastTimeRef.current = 0;
-      lastDurationRef.current = 0;
-      measuredDurationRef.current = 0;
-      lastSavedAtRef.current = 0;
-      lastSavedTimeRef.current = 0;
-      maxTimeRef.current = 0;
-      endedAtRef.current = 0;
-      nearEndRef.current = false;
-      iframeSyncedTargetRef.current = { season: nextSeason, episode: nextEp };
-      onEpisodeChangeRef.current?.(nextSeason, nextEp, { fromIframe: true });
-    };
-
     const handleMessage = (event: MessageEvent) => {
       if (!iframeRef.current) return;
       const fromPlayerFrame = event.source === iframeRef.current.contentWindow;
@@ -239,46 +106,12 @@ export function EmbedPlayer({
       });
       if (!parsed) return;
 
-      if (parsed.type === 'next_episode') {
-        advanceToNextEpisodeFromIframe();
-        return;
-      }
-
-      if (parsed.season !== undefined || parsed.episode !== undefined) {
-        syncEpisodeFromIframe(parsed.season, parsed.episode);
-      }
-
-      if (parsed.type === 'episode') {
-        return;
-      }
-
-      if (parsed.isSeek) {
-        lastSeekAtRef.current = Date.now();
-      }
-
-      const prevDuration = measuredDurationRef.current;
       if (parsed.duration && parsed.duration > 0) {
-        measuredDurationRef.current = parsed.duration;
         lastDurationRef.current = parsed.duration;
       }
 
-      if (
-        item.type === 'tv' &&
-        parsed.type === 'duration' &&
-        (endedAtRef.current > 0 || nearEndRef.current) &&
-        prevDuration > 0 &&
-        parsed.duration &&
-        Math.abs(parsed.duration - prevDuration) >= 2 &&
-        Date.now() - lastSeekAtRef.current > SEEK_GUARD_MS
-      ) {
-        advanceToNextEpisodeFromIframe();
-        return;
-      }
-
       if (parsed.type === 'duration') {
-        if (lastTimeRef.current > 0) {
-          emitSave(true);
-        }
+        if (lastTimeRef.current > 0) emitSave(true);
         return;
       }
 
@@ -286,43 +119,17 @@ export function EmbedPlayer({
         if (lastDurationRef.current > 0) {
           lastTimeRef.current = lastDurationRef.current;
         }
-        endedAtRef.current = Date.now();
-        nearEndRef.current = true;
         emitSave(true, true);
         return;
       }
 
       if (typeof parsed.currentTime === 'number' && parsed.currentTime >= 0) {
-        const effectiveDuration = lastDurationRef.current || fallbackDurationRef.current || 0;
-        const recentlySeeked = Date.now() - lastSeekAtRef.current <= SEEK_GUARD_MS;
-
-        // If the episode already ended or nearly ended and the player restarts at <= 15s
-        // without signaling a new episode/duration, actively load the next episode
-        // instead of letting it replay the same episode.
-        if (
-          item.type === 'tv' &&
-          !parsed.isSeek &&
-          !recentlySeeked &&
-          parsed.currentTime <= 15 &&
-          (endedAtRef.current > 0 || (nearEndRef.current && maxTimeRef.current >= 120))
-        ) {
-          if (nextEpisodeRef.current && Date.now() - lastAutoAdvanceAtRef.current >= AUTO_ADVANCE_COOLDOWN_MS) {
-            lastAutoAdvanceAtRef.current = Date.now();
-            forceReloadNextEpisode();
-            return;
-          }
-        }
-
         lastTimeRef.current = parsed.currentTime;
-        if (parsed.currentTime > maxTimeRef.current) {
-          maxTimeRef.current = parsed.currentTime;
-        }
-        if (effectiveDuration > 0 && parsed.currentTime / effectiveDuration >= NEAR_END_RATIO) {
-          nearEndRef.current = true;
-        }
       }
 
-      emitSave(parsed.type === 'pause');
+      if (parsed.type === 'time' || parsed.type === 'pause') {
+        emitSave(parsed.type === 'pause');
+      }
     };
 
     window.addEventListener('message', handleMessage);
@@ -341,7 +148,7 @@ export function EmbedPlayer({
       window.removeEventListener('pagehide', onFlush);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
-  }, [advanceToNextEpisodeFromIframe, embedUrl, forceReloadNextEpisode, item.type]);
+  }, [embedUrl]);
 
   if (!target || !embedUrl) {
     return null;
@@ -360,9 +167,8 @@ export function EmbedPlayer({
       <div className="aspect-video w-full bg-black">
         <iframe
           ref={iframeRef}
-          key={embedUrl}
+          key={target.id}
           src={embedUrl}
-          onLoad={handleIframeLoad}
           title={`Watch ${nowPlayingLabel}`}
           width="100%"
           height="100%"
