@@ -38,6 +38,12 @@ export function createApiApp(): Express {
     res.json({ ok: true, provider: provider.info });
   });
 
+  app.get('/google6dac354369af452b.html', (_req: Request, res: Response) => {
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.status(200).send('google-site-verification: google6dac354369af452b.html');
+  });
+
   app.get('/sitemap.xml', async (_req: Request, res: Response) => {
     const rawSiteUrl = (process.env.SITE_URL || 'https://cinezick.online').trim().replace(/\/+$/, '');
     const baseUrl = /^https?:\/\//i.test(rawSiteUrl) ? rawSiteUrl : 'https://cinezick.online';
