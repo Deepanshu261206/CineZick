@@ -16,18 +16,75 @@
     <meta name="e5ccdc44da737522cd7068d0328defe303fe7ef8" content="e5ccdc44da737522cd7068d0328defe303fe7ef8" />
     <meta name="monetag" content="f8073426acd6ecb5ce8900fc92c2bb85" />
     <meta name="referrer" content="no-referrer-when-downgrade" />
-    <title>CineZick — Movie &amp; TV Discovery</title>
+    <title>CineZick — Stream &amp; Discover Movies and TV Shows</title>
     <meta
       name="description"
-      content="A modern movie and TV streaming discovery platform featuring curated collections, detailed title pages, and instant catalog search."
+      content="Discover and watch trending movies, top-rated TV series, cast info, and episode guides on CineZick. Browse curated collections with instant search."
     />
-    <meta property="og:title" content="CineZick — Movie &amp; TV Discovery" />
+    <meta
+      name="robots"
+      content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+    />
+    <meta name="author" content="CineZick" />
+    <link rel="canonical" href="https://cinezick.online/" />
+    <link rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap.xml" />
+    <meta property="og:site_name" content="CineZick" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://cinezick.online/" />
+    <meta property="og:title" content="CineZick — Stream &amp; Discover Movies and TV Shows" />
     <meta
       property="og:description"
-      content="A modern movie and TV streaming discovery platform featuring curated collections, detailed title pages, and instant catalog search."
+      content="Discover and watch trending movies, top-rated TV series, cast info, and episode guides on CineZick. Browse curated collections with instant search."
     />
-    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://cinezick.online/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="675" />
+    <meta property="og:image:alt" content="CineZick — Stream &amp; Discover Movies and TV Shows" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:url" content="https://cinezick.online/" />
+    <meta name="twitter:title" content="CineZick — Stream &amp; Discover Movies and TV Shows" />
+    <meta
+      name="twitter:description"
+      content="Discover and watch trending movies, top-rated TV series, cast info, and episode guides on CineZick. Browse curated collections with instant search."
+    />
+    <meta name="twitter:image" content="https://cinezick.online/og-image.jpg" />
+    <meta name="twitter:image:alt" content="CineZick — Stream &amp; Discover Movies and TV Shows" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://cinezick.online/#website",
+            "url": "https://cinezick.online/",
+            "name": "CineZick",
+            "description": "Discover and watch trending movies, top-rated TV series, cast info, and episode guides on CineZick.",
+            "inLanguage": "en-US"
+          },
+          {
+            "@type": "Organization",
+            "@id": "https://cinezick.online/#organization",
+            "name": "CineZick",
+            "url": "https://cinezick.online/",
+            "logo": "https://cinezick.online/pwa-512x512.png"
+          },
+          {
+            "@type": "WebApplication",
+            "name": "CineZick",
+            "url": "https://cinezick.online/",
+            "applicationCategory": "EntertainmentApplication",
+            "operatingSystem": "All",
+            "description": "Discover and watch trending movies, top-rated TV series, cast info, and episode guides on CineZick.",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            }
+          }
+        ]
+      }
+    </script>
     <style>
       html,
       body {
@@ -83,6 +140,21 @@
         <div class="cz-spinner" aria-hidden="true"></div>
       </div>
     </div>
+    <noscript>
+      <main style="max-width:720px;margin:64px auto;padding:0 24px;color:#f2f3f7;font-family:system-ui,sans-serif;line-height:1.6;">
+        <h1>CineZick — Stream &amp; Discover Movies and TV Shows</h1>
+        <p>
+          Discover trending movies, top-rated TV series, cast details, ratings, and complete episode guides on CineZick.
+          Please enable JavaScript to browse the full catalog and start streaming.
+        </p>
+        <nav>
+          <a href="/" style="color:#8495ff;margin-right:16px;">Home</a>
+          <a href="/movies" style="color:#8495ff;margin-right:16px;">Movies</a>
+          <a href="/tv" style="color:#8495ff;margin-right:16px;">TV Shows</a>
+          <a href="/category/trending" style="color:#8495ff;">Trending</a>
+        </nav>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

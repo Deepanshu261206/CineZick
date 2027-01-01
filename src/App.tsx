@@ -27,10 +27,10 @@ import { catalogService } from './services/catalogService';
 import type { CategoryId, CategorySection, Genre, MediaItem } from './types/media';
 import {
   buildAppPath,
-  buildDocumentTitle,
   parseAppLocation,
   type AppView,
 } from './utils/appRoute';
+import { applyDocumentSeo, buildRouteSeo } from './utils/seo';
 import {
   ALL_GENRES,
   buildCategorySections,
@@ -445,14 +445,14 @@ export default function App() {
       if (currentPath !== nextPath && window.location.pathname.startsWith('/title/')) {
         window.history.replaceState(null, '', nextPath);
       }
-      document.title = buildDocumentTitle(nextDetail, {
-        itemTitle: item.title,
-        itemReleaseYear: item.releaseYear,
-        itemType: item.type,
-        isPlaying: true,
-        season: progress?.season,
-        episode: progress?.episode,
-      });
+      applyDocumentSeo(
+        buildRouteSeo(nextDetail, {
+          item,
+          isPlaying: true,
+          season: progress?.season,
+          episode: progress?.episode,
+        })
+      );
     },
     [recordWatched]
   );
@@ -529,16 +529,17 @@ export default function App() {
       : null;
 
   useEffect(() => {
-    document.title = buildDocumentTitle(view, {
-      categoryTitle: activeCategory?.title,
-      itemTitle: activeItem?.title,
-      itemReleaseYear: activeItem?.releaseYear,
-      itemType: activeItem?.type,
-      isPlaying: view.kind === 'detail' ? view.autoPlay : false,
-      season: view.kind === 'detail' ? view.initialSeason : undefined,
-      episode: view.kind === 'detail' ? view.initialEpisode : undefined,
-      notFound: view.kind === 'detail' && !activeItem && !deepLinkLoadingId && Boolean(deepLinkFailedId),
-    });
+    applyDocumentSeo(
+      buildRouteSeo(view, {
+        categoryTitle: activeCategory?.title,
+        item: activeItem,
+        isPlaying: view.kind === 'detail' ? view.autoPlay : false,
+        season: view.kind === 'detail' ? view.initialSeason : undefined,
+        episode: view.kind === 'detail' ? view.initialEpisode : undefined,
+        notFound:
+          view.kind === 'detail' && !activeItem && !deepLinkLoadingId && Boolean(deepLinkFailedId),
+      })
+    );
   }, [view, activeCategory, activeItem, deepLinkLoadingId, deepLinkFailedId]);
 
   return (

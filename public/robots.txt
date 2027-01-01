@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Allow: /api/metadata/image/
+Disallow: /api/
+
+Sitemap: https://cinezick.online/sitemap.xml

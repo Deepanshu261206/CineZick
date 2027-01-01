@@ -38,6 +38,75 @@ export function createApiApp(): Express {
     res.json({ ok: true, provider: provider.info });
   });
 
+  app.get('/sitemap.xml', async (_req: Request, res: Response) => {
+    const rawSiteUrl = (process.env.SITE_URL || 'https://cinezick.online').trim().replace(/\/+$/, '');
+    const baseUrl = /^https?:\/\//i.test(rawSiteUrl) ? rawSiteUrl : 'https://cinezick.online';
+    const today = new Date().toISOString().slice(0, 10);
+
+    const escapeXml = (value: string): string =>
+      value
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&apos;');
+
+    const staticEntries: Array<{ loc: string; changefreq: string; priority: string }> = [
+      { loc: `${baseUrl}/`, changefreq: 'daily', priority: '1.0' },
+      { loc: `${baseUrl}/movies`, changefreq: 'daily', priority: '0.9' },
+      { loc: `${baseUrl}/tv`, changefreq: 'daily', priority: '0.9' },
+      ...[
+        'trending',
+        'top-10',
+        'popular-movies',
+        'popular-tv',
+        'action',
+        'thriller',
+        'horror',
+        'romance',
+        'recently-added',
+      ].map((categoryId) => ({
+        loc: `${baseUrl}/category/${categoryId}`,
+        changefreq: 'daily',
+        priority: '0.8',
+      })),
+    ];
+
+    const dynamicEntries: Array<{ loc: string; changefreq: string; priority: string }> = [];
+    const seenIds = new Set<string>();
+
+    try {
+      const provider = getMetadataProvider();
+      const catalog = await provider.getCatalog();
+      for (const item of catalog.items) {
+        const normalizedId = item.id.trim().toLowerCase();
+        if (!VALID_ENTITY_ID_RE.test(normalizedId) || seenIds.has(normalizedId)) {
+          continue;
+        }
+        seenIds.add(normalizedId);
+        dynamicEntries.push({
+          loc: `${baseUrl}/title/${encodeURIComponent(normalizedId)}`,
+          changefreq: 'weekly',
+          priority: '0.7',
+        });
+      }
+    } catch {
+      // Fall back gracefully to static core/category URLs if metadata provider is unavailable.
+    }
+
+    const urlNodes = [...staticEntries, ...dynamicEntries]
+      .map(
+        (entry) =>
+          `  <url>\n    <loc>${escapeXml(entry.loc)}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>${entry.changefreq}</changefreq>\n    <priority>${entry.priority}</priority>\n  </url>`
+      )
+      .join('\n');
+
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urlNodes}\n</urlset>\n`;
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=3600');
+    res.status(200).send(xml);
+  });
+
   app.get('/api/metadata/catalog', async (req: Request, res: Response) => {
     const provider = getMetadataProvider();
     try {
